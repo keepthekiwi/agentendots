@@ -245,6 +245,11 @@ final class Prefs {
         get { flag("showLines") ?? true }
         set { d.set(newValue, forKey: "showLines") }
     }
+    /// T3 Code steht immer am Ende der Liste, unter einer eigenen Trennlinie.
+    var t3AtEnd: Bool {
+        get { flag("t3AtEnd") ?? true }
+        set { d.set(newValue, forKey: "t3AtEnd") }
+    }
     /// Sprache der Oberfläche. Ohne eigene Wahl Englisch.
     var language: Language {
         get { d.string(forKey: "language").flatMap(Language.init) ?? .english }
@@ -532,7 +537,21 @@ final class AppModel {
     /// Sitzungen in Anzeige-Reihenfolge. Merkt sich neue Sitzungen am Ende der Reihenfolge.
     private func arrangedIDs() -> [String] {
         let before = order
-        let ids = order.arrange(store.ordered.map(\.id))
+        var ids = order.arrange(store.ordered.map(\.id))
+        if Prefs.shared.t3AtEnd {
+            let t3 = Set(store.sessions.values.filter { $0.origin == SessionOrigin.t3 }.map(\.id))
+            if !t3.isDisjoint(with: ids) {
+                let replaced = order.pinToEnd(t3, under: ListLines.t3, present: Set(ids))
+                var renamed = lines.nameT3(adopting: replaced)
+                let twins = lines.t3Twins
+                for twin in twins { order.remove(line: twin) }
+                if !twins.isEmpty, lines.keep(Set(order.ids)) { renamed = true }
+                if renamed { Prefs.shared.rowLines = lines.names }
+                ids = ids.filter { !t3.contains($0) } + ids.filter(t3.contains)
+            }
+        } else {
+            order.remove(line: ListLines.t3)
+        }
         if order != before { Prefs.shared.rowOrder = order.ids }
         return ids
     }
@@ -794,9 +813,11 @@ final class AppModel {
         let displayed = rows.flatMap { ($0.line.map { [$0.id] } ?? []) + [anchor($0)] }
         let row = rows.first { $0.id == id }
         guard let moved = row.map(anchor) ?? displayed.first(where: { $0 == id }) else { return }
+        // Vorher bestimmen: `sessionIDs` greift selbst auf die Reihenfolge zu. Innerhalb von `reorder` stürzt das ab.
+        let followers = row == nil ? [] : sessionIDs(behind: id)
         reorder {
             if Prefs.shared.showLines { $0.dropEmptyLines(rows: rows.map(anchor)) }
-            $0.move(moved, toDisplayIndex: index, among: displayed, followers: row == nil ? [] : sessionIDs(behind: id))
+            $0.move(moved, toDisplayIndex: index, among: displayed, followers: followers)
         }
     }
 
@@ -829,7 +850,11 @@ final class AppModel {
         onChange?()
     }
 
-    func removeLine(id: String) { reorder { $0.remove(line: id) } }
+    /// Das (×) an der Linie über T3 Code schaltet sie ab. Sonst wäre sie sofort wieder da.
+    func removeLine(id: String) {
+        if id == ListLines.t3 { Prefs.shared.t3AtEnd = false }
+        reorder { $0.remove(line: id) }
+    }
 
     func apply(_ events: [HookEvent]) {
         var changed = false

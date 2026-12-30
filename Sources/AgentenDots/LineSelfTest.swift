@@ -58,9 +58,9 @@ extension AppDelegate {
         var report: [String] = []
         func check(_ ok: Bool, _ text: String) { report.append((ok ? "ok    " : "FEHLER ") + text) }
         func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
-        let prefs = Prefs.shared, saved = (prefs.showLines, prefs.rowOrder, prefs.rowLines)
+        let prefs = Prefs.shared, saved = (prefs.showLines, prefs.rowOrder, prefs.rowLines, prefs.t3AtEnd)
         prefs.showLines = true
-        defer { (prefs.showLines, prefs.rowOrder, prefs.rowLines) = saved }
+        defer { (prefs.showLines, prefs.rowOrder, prefs.rowLines, prefs.t3AtEnd) = saved }
         refreshNow()
         island.expandAllForTesting()
         guard let view = island.viewForTesting, view.rows.count >= 4 else { return ["FEHLER zu wenige Zeilen für den Selbsttest"] }
@@ -76,6 +76,8 @@ extension AppDelegate {
         func lineRect(_ id: String) -> NSRect { list.ids.firstIndex(of: id).map { list.rects()[$0] } ?? .zero }
         func middle(_ r: NSRect) -> NSPoint { NSPoint(x: r.midX, y: r.midY) }
         func lines() -> [String] { list.ids.filter(ListLines.isLine) }
+        /// Ohne den Namen über T3 Code: Der bleibt auch gemerkt, wenn dort gerade nichts läuft.
+        func ownNames() -> [String: String] { prefs.rowLines.filter { $0.key != ListLines.t3 } }
         let height = view.preferredSize.height, rows = view.rows.map(\.id)
 
         list.moved(to: between(2))
@@ -102,7 +104,7 @@ extension AppDelegate {
         island.expandAllForTesting()
         TestMouse.click(middle(lineRect(line)), in: view, clicks: 2)
         nameEditor.typeForTesting("  Kunden ", enter: true)
-        check(view.rows[2].line?.name == "Kunden" && prefs.rowLines == [line: "Kunden"], "Doppelklick auf die Linie: Name lässt sich ändern und wird gespeichert")
+        check(view.rows[2].line?.name == "Kunden" && ownNames() == [line: "Kunden"], "Doppelklick auf die Linie: Name lässt sich ändern und wird gespeichert")
         island.expandAllForTesting()
         TestMouse.click(middle(lineRect(line)), in: view, clicks: 2)
         nameEditor.typeForTesting("Verworfen", enter: false)
@@ -162,11 +164,95 @@ extension AppDelegate {
         check(list.lineViews.first?.hovered == true, "Maus auf der Linie: Rechts erscheint das (×)")
         TestMouse.click(middle(close), in: view)
         refreshNow()
-check(lines().isEmpty && prefs.rowLines.isEmpty, "Klick auf das (×) entfernt die Linie")
+check(lines().isEmpty && ownNames().isEmpty, "Klick auf das (×) entfernt die Linie")
         // Solange die Insel offen ist, wird sie nie niedriger. Erst beim nächsten Aufklappen.
         island.collapseAllForTesting()
         island.expandAllForTesting()
         check(view.preferredSize.height == height, "Beim nächsten Aufklappen hat die Insel wieder ihre alte Höhe")
+        return report
+    }
+
+    /// Nur für Prüfungen: T3 Code steht von selbst am Ende, unter der Linie "T3". Braucht Sitzungen aus T3 Code und andere.
+    func t3SelfTest() async -> [String] {
+        var report: [String] = []
+        func check(_ ok: Bool, _ text: String) { report.append((ok ? "ok    " : "FEHLER ") + text) }
+        let prefs = Prefs.shared, saved = (prefs.showLines, prefs.rowOrder, prefs.rowLines, prefs.t3AtEnd, prefs.groupT3)
+        defer { (prefs.showLines, prefs.rowOrder, prefs.rowLines, prefs.t3AtEnd, prefs.groupT3) = saved }
+        (prefs.showLines, prefs.t3AtEnd, prefs.groupT3) = (true, false, true)
+        refreshNow()
+        island.expandAllForTesting()
+        let t3 = SessionGroup.t3ID, line = ListLines.t3
+        guard let view = island.viewForTesting, view.rows.count >= 3, view.rows.contains(where: { $0.id == t3 }) else {
+            return ["FEHLER Für den Selbsttest fehlen Sitzungen aus T3 Code oder andere"]
+        }
+        let list = view.listForTesting
+        for id in list.ids where ListLines.isLine(id) { model.removeLine(id: id) }
+        func press() async {
+            settings.pressSwitchForTesting(.t3AtEnd)
+            try? await Task.sleep(for: .seconds(0.4))
+            refreshNow()
+            island.expandAllForTesting()
+        }
+        func middle(_ id: String) -> NSPoint {
+            list.ids.firstIndex(of: id).map { let r = list.rects()[$0]; return NSPoint(x: r.midX, y: r.midY) } ?? .zero
+        }
+
+        // Ausgangslage: T3 Code ganz oben, ohne Linie.
+        model.move(id: t3, to: 0)
+        refreshNow()
+        check(list.ids.first == t3, "Schalter aus: T3 Code steht, wo der Nutzer es hinzieht")
+        let others = view.rows.map(\.id).filter { $0 != t3 }
+        settings.open(below: defaultSettingsAnchor, makeKey: false)
+        await press()
+        check(list.ids == others + [line, t3] && view.rows.last?.line?.name == "T3", "Schalter an: T3 Code steht am Ende, unter der Linie „T3“")
+
+        // Eine eigene Linie, unter der nur T3 Code steht, geht in der festen auf.
+        await press()
+        check(list.ids == others + [t3], "Schalter wieder aus: Die Linie ist weg, T3 Code bleibt, wo es ist")
+        let own = model.addLine(above: t3)
+        if let own { model.renameLine(id: own.id, to: "Angebote") }
+        await press()
+        check(own != nil && list.ids == others + [line, t3] && view.rows.last?.line?.name == "Angebote" && prefs.rowLines == [line: "Angebote"],
+              "Eine eigene Linie über T3 Code wird übernommen, samt Namen")
+
+        // Eine zweite Linie gleichen Namens über anderen Sitzungen wäre doppelt.
+        let twin = model.addLine(above: others[1])
+        refreshNow()
+        check(twin != nil && list.ids.contains(twin?.id ?? "-"), "Andere Linien bleiben neben der festen stehen")
+        if let twin { model.renameLine(id: twin.id, to: "angebote") }
+        refreshNow()
+        check(list.ids == others + [line, t3] && prefs.rowLines == [line: "Angebote"], "Eine zweite Linie mit demselben Namen verschwindet")
+        island.expandAllForTesting()
+
+        TestMouse.drag(from: middle(t3), to: middle(others[0]), in: view)
+        refreshNow()
+        check(list.ids == others + [line, t3], "T3 Code nach oben gezogen: Es kehrt ans Ende zurück")
+        island.expandAllForTesting()
+        TestMouse.drag(from: middle(line), to: middle(others[0]), in: view)
+        refreshNow()
+        check(list.ids == others + [line, t3], "Auch die Linie bleibt darüber")
+        island.expandAllForTesting()
+        TestMouse.drag(from: middle(others[0]), to: NSPoint(x: 100, y: view.bounds.maxY + 200), in: view)
+        refreshNow()
+        check(list.ids == Array(others.dropFirst()) + [others[0], line, t3], "Eine andere Sitzung ganz nach unten gezogen: Sie steht über der Linie")
+
+        model.renameLine(id: line, to: "")
+        prefs.groupT3 = false
+        refreshNow()
+        island.expandAllForTesting()
+        let single = view.rows.filter { $0.origin == SessionOrigin.t3 }.map(\.id)
+        check(single.count > 1 && Array(list.ids.suffix(single.count + 1)) == [line] + single && view.rows.filter { $0.line != nil }.count == 1,
+              "Ohne Bündeln stehen alle Unterhaltungen zusammen unter der Linie")
+        prefs.groupT3 = true
+        refreshNow()
+        island.expandAllForTesting()
+
+        guard let rect = list.ids.firstIndex(of: line).map({ list.rects()[$0] }) else { return report + ["FEHLER Linie fehlt"] }
+        let close = LineView.closeRect(in: rect)
+        TestMouse.click(NSPoint(x: close.midX, y: close.midY), in: view)
+        refreshNow()
+        check(!prefs.t3AtEnd && !list.ids.contains(line) && list.ids.contains(t3), "Klick auf das (×): Die Linie ist weg, der Schalter aus, T3 Code bleibt")
+        settings.close()
         return report
     }
 }

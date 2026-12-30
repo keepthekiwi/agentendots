@@ -89,6 +89,33 @@ public struct SessionOrder: Sendable, Equatable {
         ids.removeAll { $0 == line && ListLines.isLine($0) }
     }
 
+    /// Schiebt diese Sitzungen ans Ende, mit der Linie `line` direkt darüber. Ihre Reihenfolge untereinander bleibt.
+    ///
+    /// Eine eigene Linie des Nutzers, unter der nur solche Sitzungen stehen, zieht mit. Stünde sie danach direkt unter
+    /// `line`, ersetzt `line` sie, und ihre Kennung kommt zurück. Linien, unter denen auch anderes steht, bleiben dort.
+    /// Ist keine der Sitzungen da, passiert nichts.
+    public mutating func pinToEnd(_ members: Set<String>, under line: String, present: Set<String>) -> String? {
+        guard ids.contains(where: { members.contains($0) && present.contains($0) }) else { return nil }
+        // Abschnitte: eine Linie und alles bis zur nächsten. Der erste hat womöglich keine Linie.
+        var sections: [(line: String?, ids: [String])] = [(nil, [])]
+        for id in ids {
+            if ListLines.isLine(id) { sections.append((id, [])) } else { sections[sections.count - 1].ids.append(id) }
+        }
+        var rest: [String] = [], block: [String] = []
+        for section in sections {
+            let shown = section.ids.filter(present.contains), pinned = section.ids.filter(members.contains)
+            if let own = section.line, own != line {
+                if !shown.isEmpty, shown.allSatisfy(members.contains) { block.append(own) } else { rest.append(own) }
+            }
+            rest += section.ids.filter { !members.contains($0) }
+            block += pinned
+        }
+        let replaced = block.first.flatMap { ListLines.isLine($0) ? $0 : nil }
+        if replaced != nil { block.removeFirst() }
+        ids = rest + [line] + block
+        return replaced
+    }
+
     /// Vergisst die Linien, die gerade nicht zu sehen sind. Das geschieht, sobald der Nutzer selbst etwas umstellt.
     /// Bis dahin bleiben sie gemerkt: Startet die Claude-App neu, stehen Sitzungen und Linien wieder wie vorher.
     public mutating func dropEmptyLines(rows: [String]) {

@@ -33,7 +33,7 @@ Almost all of this can be switched off in the settings (the gear in the open lis
 | Claude app, Code mode | Click a dot to open the session. |
 | Claude Code in VS Code | The extension and the built-in terminal. Click a dot to open the project folder. |
 | ChatGPT app | The agent (Codex). Confirm the hooks once in the ChatGPT app under Settings > Hooks. |
-| T3 Code | All conversations share one row. Hover over it to see them one by one. |
+| T3 Code | All conversations share one row. Hover over it to see them one by one. The row stays at the end of the list, under a divider named “T3”. |
 | Claude Chat and Cowork (beta) | Off by default. Reading them isn’t reliable yet and needs the Accessibility permission. |
 
 Claude Code sessions in other terminals don’t appear.

@@ -33,7 +33,7 @@ Fast alles davon lässt sich in den Einstellungen abschalten (Zahnrad in der off
 | Claude-App, Modus „Code“ | Ein Klick auf den Punkt öffnet die Sitzung. |
 | Claude Code in VS Code | Erweiterung und eingebautes Terminal. Ein Klick öffnet den Projektordner. |
 | ChatGPT-App | Der Agent (Codex). Bestätige die Hooks einmal in der ChatGPT-App unter Einstellungen > Hooks. |
-| T3 Code | Alle Unterhaltungen teilen sich eine Zeile. Mit der Maus darauf siehst du sie einzeln. |
+| T3 Code | Alle Unterhaltungen teilen sich eine Zeile. Mit der Maus darauf siehst du sie einzeln. Die Zeile steht immer am Ende der Liste, unter einer Trennlinie „T3“. |
 | Claude Chat und Cowork (Beta) | Anfangs aus. Das Auslesen klappt noch nicht zuverlässig und braucht die Bedienungshilfen. |
 
 Claude-Code-Sitzungen in anderen Terminals erscheinen nicht.

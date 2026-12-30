@@ -9,13 +9,15 @@ public struct ListLines: Sendable, Equatable {
     /// So viele Linien gibt es höchstens.
     public static let maxCount = 30
     public static let maxNameLength = 40
+    /// Die Linie über T3 Code. Sie entsteht von selbst und steht mit T3 Code immer am Ende (`SessionOrder.pinToEnd`).
+    public static let t3 = prefix + "t3"
 
     /// Kennung → Name. Ein leerer Name heißt: schlichte Linie.
     public private(set) var names: [String: String]
 
     public init(stored: [String: String] = [:]) {
         names = Dictionary(uniqueKeysWithValues: stored.filter { Self.isLine($0.key) && Validation.isIdentifier($0.key, maxLength: 90) }
-            .sorted { $0.key < $1.key }.prefix(Self.maxCount).map { ($0.key, Self.clean($0.value)) })
+            .sorted { $0.key == Self.t3 || ($1.key != Self.t3 && $0.key < $1.key) }.prefix(Self.maxCount).map { ($0.key, Self.clean($0.value)) })
     }
 
     public static func isLine(_ id: String) -> Bool { id.hasPrefix(prefix) }
@@ -32,6 +34,22 @@ public struct ListLines: Sendable, Equatable {
         return id
     }
 
+    /// Benennt die Linie über T3 Code: wie die Linie, die der Nutzer dort selbst gesetzt hatte (`adopted`), sonst wie
+    /// zuletzt, beim ersten Mal "T3". Liefert, ob sich etwas geändert hat.
+    public mutating func nameT3(adopting adopted: String?) -> Bool {
+        let before = names
+        let old = adopted.flatMap { names.removeValue(forKey: $0) } ?? ""
+        if !old.isEmpty { names[Self.t3] = old } else if names[Self.t3] == nil { names[Self.t3] = "T3" }
+        return names != before
+    }
+
+    /// Eigene Linien, die genauso heißen wie die über T3 Code. Sie waren für T3 Code gedacht, stehen aber noch über
+    /// Sitzungen, die nur dazugekommen sind. Neben der festen Linie sind sie doppelt.
+    public var t3Twins: [String] {
+        guard let name = names[Self.t3], !name.isEmpty else { return [] }
+        return names.filter { $0.key != Self.t3 && $0.value.caseInsensitiveCompare(name) == .orderedSame }.map(\.key)
+    }
+
     /// Ändert den Namen. Liefert, ob sich etwas geändert hat.
     @discardableResult
     public mutating func rename(_ id: String, to name: String) -> Bool {
@@ -40,11 +58,11 @@ public struct ListLines: Sendable, Equatable {
         return names[id] != old
     }
 
-    /// Vergisst Linien, die nicht mehr in der Reihenfolge stehen. Liefert, ob sich etwas geändert hat.
+    /// Vergisst Linien, die nicht mehr in der Reihenfolge stehen. Der Name über T3 Code bleibt für das nächste Mal. Liefert, ob sich etwas geändert hat.
     @discardableResult
     public mutating func keep(_ ids: Set<String>) -> Bool {
         let before = names.count
-        names = names.filter { ids.contains($0.key) }
+        names = names.filter { ids.contains($0.key) || $0.key == Self.t3 }
         return names.count != before
     }
 }

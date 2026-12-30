@@ -63,6 +63,63 @@ struct ListLinesTests {
         #expect(order.ids.contains(k) && order.ids.count == SessionOrder.maxRemembered)
     }
 
+    // MARK: T3 Code am Ende
+
+    private func pinned(_ ids: [String], _ members: Set<String>, present: Set<String>? = nil) -> (ids: [String], replaced: String?) {
+        var order = SessionOrder(ids: ids)
+        let replaced = order.pinToEnd(members, under: ListLines.t3, present: present ?? Set(ids.filter { !ListLines.isLine($0) }))
+        var again = order
+        let second = again.pinToEnd(members, under: ListLines.t3, present: present ?? Set(ids))
+        #expect(again == order && second == nil, "Ein zweites Mal ändert nichts")
+        return (order.ids, replaced)
+    }
+
+    @Test("T3 Code rückt mit eigener Linie ans Ende, auch wenn danach etwas Neues kommt")
+    func pin() {
+        let t = ListLines.t3
+        #expect(pinned(["t1", "a", "t2", "b"], ["t1", "t2"]).ids == ["a", "b", t, "t1", "t2"])
+        #expect(pinned(["a", t, "t1", "neu"], ["t1"]).ids == ["a", "neu", t, "t1"])
+        #expect(pinned([t, "a", "t1"], ["t1"]).ids == ["a", t, "t1"])
+        #expect(pinned(["t1"], ["t1"]).ids == [t, "t1"])
+        #expect(pinned(["a", "b"], ["t1"]).ids == ["a", "b"])
+        #expect(pinned(["a", "t1"], ["t1"], present: ["a"]).ids == ["a", "t1"])
+    }
+
+    @Test("Eine eigene Linie nur über T3 Code geht in der festen auf, andere bleiben bei ihren Sitzungen")
+    func pinOwnLines() {
+        let t = ListLines.t3
+        let own = pinned([k, "a", p, "t1", "t2"], ["t1", "t2"])
+        #expect(own.ids == [k, "a", t, "t1", "t2"] && own.replaced == p)
+        let mixed = pinned([k, "t1", "a", p, "b"], ["t1"])
+        #expect(mixed.ids == [k, "a", p, "b", t, "t1"] && mixed.replaced == nil)
+        // Unter k ist gerade alles geschlossen: Die Linie bleibt gemerkt und wird nicht übernommen.
+        let closed = pinned([k, "weg", t, "t1"], ["t1"], present: ["t1"])
+        #expect(closed.ids == [k, "weg", t, "t1"] && closed.replaced == nil)
+        // Ohne Bündeln: Eine eigene Linie zwischen zwei Unterhaltungen bleibt dort.
+        #expect(pinned(["a", t, "t1", k, "t2"], ["t1", "t2"]).ids == ["a", t, "t1", k, "t2"])
+    }
+
+    @Test("Der Name über T3 Code: übernommen, sonst T3, und er übersteht das Aufräumen")
+    func t3Name() {
+        var lines = ListLines(stored: [k: "Angebote", p: ""])
+        let first = lines.nameT3(adopting: k)
+        #expect(first && lines.names == [ListLines.t3: "Angebote", p: ""])
+        let again = lines.nameT3(adopting: nil)
+        #expect(!again)
+        lines.keep([])
+        #expect(lines.names == [ListLines.t3: "Angebote"])
+        var plain = ListLines(stored: [p: ""])
+        _ = plain.nameT3(adopting: p)
+        #expect(plain.names == [ListLines.t3: "T3"])
+        var later = ListLines(stored: [ListLines.t3: "T3", k: "Angebote"])
+        _ = later.nameT3(adopting: k)
+        #expect(later.names == [ListLines.t3: "Angebote"])
+        #expect(ListLines(stored: [ListLines.t3: "T3", k: "t3", p: "Kunden"]).t3Twins == [k])
+        #expect(ListLines(stored: [ListLines.t3: "", k: ""]).t3Twins.isEmpty && ListLines(stored: [k: "T3"]).t3Twins.isEmpty)
+        let many = Dictionary(uniqueKeysWithValues: (0..<ListLines.maxCount).map { ("linie_a\($0)", "x") } + [(ListLines.t3, "T3")])
+        #expect(ListLines(stored: many).names[ListLines.t3] == "T3")
+    }
+
     @Test("Namen: gesäubert, gekürzt, leer erlaubt, Fremdes verworfen")
     func names() {
         var lines = ListLines(stored: [k: "  Kunden\n ", "local_x": "nein", p: String(repeating: "x", count: 99)])

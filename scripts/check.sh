@@ -130,6 +130,12 @@ scripts/simulate.sh leeren >/dev/null; scripts/simulate.sh demo >/dev/null
 linien=$(still --selbsttest-linien --ohne-maus 2>/dev/null); rc=$?
 echo "$linien" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
 [ "$rc" -eq 0 ] && [ "$(echo "$linien" | grep -c '^ok')" -ge 21 ] && ! echo "$linien" | grep -q '^FEHLER' || bad "Selbsttest Trennlinien"
+# T3 Code steht von selbst am Ende, unter der Linie "T3".
+scripts/simulate.sh t3 >/dev/null
+t3=$(still --selbsttest-t3 --ohne-maus 2>/dev/null); rc=$?
+echo "$t3" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
+[ "$rc" -eq 0 ] && [ "$(echo "$t3" | grep -c '^ok')" -ge 11 ] && ! echo "$t3" | grep -q '^FEHLER' || bad "Selbsttest T3 Code am Ende"
+scripts/simulate.sh leeren >/dev/null; scripts/simulate.sh demo >/dev/null
 
 # Speicher: Nach dem Schließen geben die Einstellungen ihren Platz wieder her (vorher blieben rund 30 MB liegen).
 speicher=$(build/AgentenDotsTest.app/Contents/MacOS/AgentenDotsTest --selbsttest-speicher --ohne-maus 2>/dev/null)

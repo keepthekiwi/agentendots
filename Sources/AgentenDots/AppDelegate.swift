@@ -323,6 +323,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if args.contains("--selbsttest-t3") {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                let report = await self.t3SelfTest()
+                for line in report { print(line) }
+                exit(report.contains { $0.hasPrefix("FEHLER") } ? 1 : 0)
+            }
+        }
+
         // Diagnose: die offene Liste als Bild (PNG in Base64), mit Trennlinien über den genannten Zeilen, beenden.
         // Beispiel: "--bild-liste 1=Kunden,3=".
         if let i = args.firstIndex(of: "--bild-liste"), i + 1 < args.count {

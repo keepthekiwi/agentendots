@@ -95,6 +95,7 @@ enum SettingsOption: Int, CaseIterable {
     case subagents
     case subagentTime
     case lines
+    case t3AtEnd
     case vscode
     case chatgpt
     case t3
@@ -314,6 +315,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         divider()
         group(L("Dividers", "Trennlinien"))
         row(L("Lines between sessions", "Linien zwischen Sitzungen"), sub: L("Rest the mouse in between, then click", "Maus kurz dazwischen lassen, dann klicken"), .lines)
+        row(L("T3 Code at the end", "T3 Code ans Ende"), sub: L("Always last, under its own line “T3”", "Immer zuletzt, unter eigener Linie „T3“"), .t3AtEnd)
         divider()
         group("Language / Sprache")
         choice(L("Interface", "Oberfläche"), items: Language.allCases.enumerated().map { ($1.name, $0) },
@@ -453,6 +455,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         switches[.quietButton]?.state = prefs.showQuietButton ? .on : .off
         switches[.rename]?.state = prefs.renameByDoubleClick ? .on : .off
         switches[.lines]?.state = prefs.showLines ? .on : .off
+        switches[.t3AtEnd]?.state = prefs.t3AtEnd ? .on : .off
         renameDemo?.active = prefs.renameByDoubleClick
         switches[.login]?.state = LoginItem.isOn ? .on : .off
     }
@@ -523,6 +526,8 @@ final class SettingsController: NSObject, NSWindowDelegate {
             prefs.renameByDoubleClick = on
         case .lines:
             prefs.showLines = on
+        case .t3AtEnd:
+            prefs.t3AtEnd = on
         case .login:
             LoginItem.set(on)
         }
