@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentenDots: see which agent needs you</title>
+<meta name="description" content="AgentenDots is a free Mac tool. It shows a dot for every Claude and ChatGPT session next to your camera: working, needs you or done. No account, no network, open source.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="AgentenDots: see which agent needs you">
+<meta property="og:description" content="A dot for every Claude and ChatGPT session, next to your Mac’s camera. Free and open source.">
+<meta property="og:image" content="https://keepthekiwi.github.io/agentendots/img/vorschau.png">
+<meta property="og:url" content="https://keepthekiwi.github.io/agentendots/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Ccircle cx='7' cy='16' r='3.2' fill='%23ffd60a'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff9f0a'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23ff9f0a' stroke-width='1.3'/%3E%3Ccircle cx='25' cy='16' r='3.2' fill='%2330d158'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ground: #c4efcf; --deep: #93dda8; --paper: #f4fbf5; --ink: #0b2415; --soft: #355a43; --link: #0b5a2c;
+  --work: #ffd60a; --need: #ff9f0a; --done: #30d158; --mark: #bf5af2; --blue: #64b5ff;
+  --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--ground); }
+body { margin: 0; color: var(--ink); font: 400 1.125rem/1.6 var(--text); background: var(--ground); overflow-x: hidden; }
+html[data-lang="en"] [lang="de"], html[data-lang="de"] [lang="en"] { display: none !important; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+h1, h2, h3 { font-family: var(--round); line-height: 1.08; text-wrap: balance; margin: 0; letter-spacing: -.02em; }
+h1 { font-size: clamp(2.5rem, 5.2vw, 4.2rem); font-weight: 800; }
+h2 { font-size: clamp(2rem, 4.2vw, 3.2rem); font-weight: 800; }
+h3 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+p { margin: 0; max-width: 60ch; text-wrap: pretty; }
+p + p { margin-top: 1em; }
+section { padding: clamp(4rem, 8vw, 7rem) 0; }
+h2 + p { margin-top: 1.4rem; }
+
+.bar { height: 44px; background: rgb(255 255 255 / .45); font-size: .95rem; }
+.bar .wrap { display: flex; align-items: center; gap: 1.5rem; height: 100%; }
+.bar strong { font-family: var(--round); }
+.bar a { color: inherit; text-decoration: none; }
+.bar a:hover { text-decoration: underline; }
+.lang { margin-left: .4rem; display: flex; gap: .25rem; }
+.lang button { font: inherit; color: inherit; background: none; border: 0; border-radius: 7px; padding: .3rem .65rem; cursor: pointer; min-height: 32px; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.hero { padding: 0; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 4rem; align-items: start; }
+.hero-text { padding: clamp(3rem, 7vw, 6rem) 0; }
+.lead { font-size: 1.32rem; line-height: 1.5; margin-top: 1.6rem; max-width: 34ch; }
+.actions { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: center; margin-top: 2.2rem; }
+.button { display: inline-block; font: 700 1.1rem var(--round); background: var(--ink); color: #fff; text-decoration: none; padding: 1rem 1.6rem; border-radius: 14px; }
+.button:hover { background: #1b4a2e; }
+.small { font-size: 1rem; color: var(--soft); margin-top: 1.2rem; }
+
+/* Die Liste zum Ausprobieren, hängt wie in der App am oberen Rand */
+.island { position: relative; margin-top: -44px; background: #000; color: #fff; border-radius: 0 0 30px 30px; padding: 0 12px 18px; font: 500 1rem/1.3 var(--text); }
+.island header { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 12px; }
+.island header span { color: #98989f; font-weight: 400; }
+.island ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.island li { position: relative; }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row:hover { background: rgb(255 255 255 / .09); }
+.row .s { margin-left: auto; color: #98989f; font-weight: 400; white-space: nowrap; }
+.row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need .row { background: rgb(255 255 255 / .15); }
+.need .s { color: var(--need); font-weight: 600; }
+.dot { flex: none; width: 12px; height: 12px; margin: 0 3px; border-radius: 50%; background: var(--work); transition: background .3s; }
+.need .dot, .dot.need { background: var(--need); box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--need); }
+.done .dot, .dot.done { background: var(--done); }
+.dot.mark { background: var(--done); box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--mark); }
+.gap { position: absolute; z-index: 2; left: 0; right: 0; top: -9px; height: 18px; border: 0; padding: 0; background: none; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.gap::before { content: ""; position: absolute; left: 12px; right: 12px; top: 8px; height: 2px; border-radius: 1px; background: var(--blue); }
+.gap::after { content: "+"; position: absolute; left: 50%; top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--blue); color: #000; font: 700 15px/17px var(--text); text-align: center; }
+.gap.on, .gap:focus-visible { opacity: 1; }
+.line { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px; color: #98989f; font-size: .9rem; font-weight: 600; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.line::before { content: ""; width: 18px; height: 1px; background: #48484d; }
+.line .rest { flex: 1; height: 1px; background: #48484d; }
+.line input { width: 11em; font: inherit; color: #fff; background: #1c1c1e; border: 1px solid var(--blue); border-radius: 5px; padding: 1px 6px; outline: 0; }
+.line button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #333; color: #fff; font: 500 15px/1 var(--text); cursor: pointer; opacity: 0; }
+.line:hover button, .line button:focus-visible { opacity: 1; }
+.line.drag { cursor: grabbing; color: #fff; }
+.hint { padding: 14px 12px 0; font-size: .94rem; color: #a5a5ad; font-weight: 400; min-height: 4.2em; }
+@media (hover: none) { .line button { opacity: 1; } .gap { opacity: .55; } }
+
+.states { background: var(--ink); color: #dff3e5; }
+.states dl { margin: 2.6rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.4rem; }
+.states dt { font: 700 1.3rem/1.25 var(--round); color: #fff; }
+.states .dot { display: block; width: 30px; height: 30px; margin: 10px 0 1.6rem; }
+.states .dot.need, .states .dot.mark { margin-left: 10px; }
+.states .dot.need { box-shadow: 0 0 0 6px var(--ink), 0 0 0 10px var(--need); }
+.states .dot.mark { box-shadow: 0 0 0 6px var(--ink), 0 0 0 10px var(--mark); }
+.states dd { margin: .5rem 0 0; }
+
+.sort .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 4rem; align-items: center; }
+.shot { background: var(--deep); border-radius: 26px; padding: 0 1.5rem 1.8rem; }
+.more { background: var(--paper); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6rem 4rem; margin-top: 2.8rem; }
+.two p { margin-top: .6rem; color: var(--soft); }
+.from ul { margin: 1.8rem 0 0; padding: 0; list-style: none; border-top: 1px solid rgb(11 36 21 / .25); }
+.from li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: .3rem 2rem; padding: 1rem 0; border-bottom: 1px solid rgb(11 36 21 / .25); }
+.from b { font-family: var(--round); }
+.note { color: var(--soft); margin-top: 1.4rem; }
+.setup { background: var(--deep); }
+pre { margin: 1.6rem 0; background: var(--ink); color: #e6f7ea; border-radius: 14px; padding: 1.1rem 1.3rem; font: .95rem/1.7 ui-monospace, Menlo, monospace; overflow-x: auto; }
+.setup .note { color: var(--ink); }
+code { font: .92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+footer { background: var(--ink); color: #b9d8c3; padding: 2.6rem 0; font-size: 1rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2rem; }
+footer a { color: #fff; }
+
+@media (max-width: 900px) {
+  .hero .wrap, .sort .wrap, .two { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .hero .wrap { gap: 0; }
+  .island { order: -1; margin-top: 1.2rem; border-radius: 26px; }
+  .states dl { grid-template-columns: 1fr 1fr; }
+  .bar .hide { display: none; }
+  .lang { margin-left: auto; }
+}
+@media (max-width: 520px) {
+  .states dl, .from li { grid-template-columns: minmax(0, 1fr); }
+  .shot { padding: 0 .7rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .island * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<nav class="bar" aria-label="AgentenDots"><div class="wrap">
+  <strong>AgentenDots</strong>
+  <a class="hide" href="#features"><span lang="en">What it does</span><span lang="de">Funktionen</span></a>
+  <a class="hide" href="#install"><span lang="en">Install</span><span lang="de">Installieren</span></a>
+  <a class="hide" href="https://github.com/keepthekiwi/agentendots">GitHub</a>
+  <div class="lang"><button type="button" data-set="en" aria-pressed="true">English</button><button type="button" data-set="de" aria-pressed="false">Deutsch</button></div>
+</div></nav>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div class="hero-text">
+    <h1><span lang="en">See which agent needs you</span><span lang="de">Sieh, welcher Agent dich braucht</span></h1>
+    <p class="lead"><span lang="en">AgentenDots puts a dot next to your Mac’s camera for every Claude and ChatGPT session. Click one to go there.</span><span lang="de">AgentenDots zeigt neben der Kamera deines Macs einen Punkt für jede Sitzung von Claude und ChatGPT. Ein Klick bringt dich hin.</span></p>
+    <div class="actions">
+      <a class="button" href="#install"><span lang="en">Install on your Mac</span><span lang="de">Auf dem Mac installieren</span></a>
+      <a href="https://github.com/keepthekiwi/agentendots"><span lang="en">View the source code</span><span lang="de">Quellcode ansehen</span></a>
+    </div>
+    <p class="small"><span lang="en">Free and open source, for macOS 15 or later.</span><span lang="de">Kostenlos und Open Source, ab macOS 15.</span></p>
+  </div>
+  <div class="island" id="island">
+    <header><strong id="head"></strong><span id="count"></span></header>
+    <ul id="rows"></ul>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section class="states"><div class="wrap">
+  <h2><span lang="en">What the dots mean</span><span lang="de">Was die Punkte bedeuten</span></h2>
+  <dl>
+    <div><span class="dot"></span><dt><span lang="en">Yellow: working</span><span lang="de">Gelb: arbeitet</span></dt><dd><span lang="en">The agent is busy. You can leave it alone.</span><span lang="de">Der Agent ist beschäftigt. Du kannst ihn machen lassen.</span></dd></div>
+    <div><span class="dot need"></span><dt><span lang="en">Orange with a ring: needs you</span><span lang="de">Orange mit Ring: wartet auf dich</span></dt><dd><span lang="en">It has a question or wants permission, and it won’t go on until you answer.</span><span lang="de">Er hat eine Frage oder braucht eine Freigabe und macht erst weiter, wenn du antwortest.</span></dd></div>
+    <div><span class="dot done"></span><dt><span lang="en">Green: done</span><span lang="de">Grün: fertig</span></dt><dd><span lang="en">The answer is there. The dot turns gray if you leave it for 15 minutes.</span><span lang="de">Die Antwort ist da. Bleibt sie 15 Minuten liegen, wird der Punkt grau.</span></dd></div>
+    <div><span class="dot mark"></span><dt><span lang="en">Purple ring: tell me</span><span lang="de">Lila Ring: sag Bescheid</span></dt><dd><span lang="en">Right-click a dot to mark it. When that session is done, “ready” appears next to the camera.</span><span lang="de">Ein Rechtsklick markiert den Punkt. Ist die Sitzung fertig, erscheint neben der Kamera „ready“.</span></dd></div>
+  </dl>
+</div></section>
+
+<section class="sort"><div class="wrap">
+  <div>
+    <h2><span lang="en">Sort your sessions with lines</span><span lang="de">Sitzungen mit Linien ordnen</span></h2>
+    <p><span lang="en">Rest the mouse between two sessions and a line appears. Click it, type a name and press Enter, or just press Enter if it doesn’t need one.</span><span lang="de">Lass die Maus kurz zwischen zwei Sitzungen stehen, dann erscheint eine Linie. Klick sie an, tipp einen Namen ein und drück Enter. Ohne Namen reicht Enter.</span></p>
+    <p><span lang="en">You can drag lines and sessions wherever you like. A line goes away by itself once the sessions below it are closed, or when you click its ×.</span><span lang="de">Linien und Sitzungen kannst du mit der Maus verschieben. Sind die Sitzungen unter einer Linie geschlossen, verschwindet sie von selbst. Über das × wirst du sie sofort los.</span></p>
+  </div>
+  <div class="shot"><img loading="lazy" data-img="liste" src="img/liste-en.webp" width="586" height="306" alt="The open list: five sessions, sorted under the lines Clients and Own projects" data-de="Die offene Liste: fünf Sitzungen, geordnet unter den Linien Kunden und Eigene Projekte"></div>
+</div></section>
+
+<section class="more" id="features"><div class="wrap">
+  <h2><span lang="en">What else it does</span><span lang="de">Was es sonst noch kann</span></h2>
+  <div class="two">
+    <div><h3><span lang="en">Rename sessions</span><span lang="de">Sitzungen umbenennen</span></h3><p><span lang="en">Double-click the name of a Claude Code session from the Claude app. The app picks up the new name within about half a minute.</span><span lang="de">Ein Doppelklick auf den Namen genügt, wenn die Claude-Code-Sitzung aus der Claude-App kommt. Die App übernimmt den neuen Namen innerhalb etwa einer halben Minute.</span></p></div>
+    <div><h3><span lang="en">Keep an eye on the details</span><span lang="de">Einzelheiten im Blick behalten</span></h3><p><span lang="en">The open list shows the model, the reasoning effort and how full the context window is. If a session has subagents, you see how many and how long each has been running.</span><span lang="de">In der offenen Liste stehen Modell, Reasoning-Stufe und wie voll das Kontextfenster ist. Hat eine Sitzung Subagenten, siehst du, wie viele es sind und wie lange jeder schon läuft.</span></p></div>
+    <div><h3><span lang="en">Put it on the desktop</span><span lang="de">Auf den Schreibtisch legen</span></h3><p><span lang="en">The same dots are available as a small or wide desktop widget. Use it with the list at the camera or instead of it.</span><span lang="de">Dieselben Punkte gibt es als kleines oder breites Widget für den Schreibtisch, zusätzlich zur Liste an der Kamera oder statt ihr.</span></p></div>
+    <div><h3><span lang="en">Hide the dots for a while</span><span lang="de">Punkte eine Weile ausblenden</span></h3><p><span lang="en">Click the eye when the dots distract you. They come back after 10 to 60 minutes or when you want them, as you prefer.</span><span lang="de">Lenken dich die Punkte ab, klick auf das Auge. Sie kommen nach 10 bis 60 Minuten zurück oder erst, wenn du es willst.</span></p></div>
+    <div><h3><span lang="en">Check on your Mac</span><span lang="de">Nach dem Mac sehen</span></h3><p><span lang="en">Below the sessions you can show memory, temperature and free disk space.</span><span lang="de">Unter den Sitzungen lassen sich Arbeitsspeicher, Temperatur und freier Speicherplatz anzeigen.</span></p></div>
+    <div><h3><span lang="en">Switch off what you don’t need</span><span lang="de">Abschalten, was du nicht brauchst</span></h3><p><span lang="en">Almost everything here has its own switch in the settings. The interface is in English or German.</span><span lang="de">Fast alles hier hat in den Einstellungen einen eigenen Schalter. Die Oberfläche gibt es auf Deutsch und Englisch.</span></p></div>
+  </div>
+</div></section>
+
+<section class="from"><div class="wrap">
+  <h2><span lang="en">Which sessions it shows</span><span lang="de">Welche Sitzungen es zeigt</span></h2>
+  <ul>
+    <li><b>Claude Code</b><span><span lang="en">In the Claude app for Mac and in VS Code, including the VS Code terminal. Sessions in other terminals don’t appear.</span><span lang="de">In der Claude-App für den Mac und in VS Code, auch im Terminal von VS Code. Sitzungen in anderen Terminals erscheinen nicht.</span></span></li>
+    <li><b>ChatGPT</b><span><span lang="en">The agent (Codex) in the ChatGPT app. You confirm the hooks once in its settings.</span><span lang="de">Der Agent (Codex) in der ChatGPT-App. Die Hooks bestätigst du dort einmal in den Einstellungen.</span></span></li>
+    <li><b>T3 Code</b><span><span lang="en">All conversations share one row. Hover over it to see them one by one.</span><span lang="de">Alle Unterhaltungen teilen sich eine Zeile. Mit der Maus darauf siehst du sie einzeln.</span></span></li>
+    <li><b><span lang="en">Claude Chat and Cowork (beta)</span><span lang="de">Claude Chat und Cowork (Beta)</span></b><span><span lang="en">Off by default, because reading them isn’t reliable yet. A separate small app reads the sidebar of the Claude app for this and needs the Accessibility permission.</span><span lang="de">Anfangs aus, weil das Auslesen noch nicht zuverlässig klappt. Dafür liest eine eigene kleine App die Seitenleiste der Claude-App und braucht die Erlaubnis für die Bedienungshilfen.</span></span></li>
+  </ul>
+  <p class="note"><span lang="en">AgentenDots is a personal project and has no connection to Anthropic or OpenAI. It relies on parts of their apps that aren’t documented, so an update can break things.</span><span lang="de">AgentenDots ist ein privates Projekt und gehört nicht zu Anthropic oder OpenAI. Es nutzt Teile ihrer Apps, die nicht dokumentiert sind. Nach einem Update kann deshalb etwas nicht mehr gehen.</span></p>
+</div></section>
+
+<section class="more"><div class="wrap">
+  <h2><span lang="en">It all stays on your Mac</span><span lang="de">Alles bleibt auf deinem Mac</span></h2>
+  <p><span lang="en">There is no account and no tracking. The app runs in Apple’s app sandbox without permission to go online.</span><span lang="de">Es gibt kein Konto und kein Tracking. Die App läuft in Apples App-Sandbox und darf nicht ins Netz.</span></p>
+  <p><span lang="en">A small script reports what each session is doing. It writes down things like the time, the session’s ID, the name of the tool in use and the model, for some apps also the project folder. Your prompts and the answers are never saved. The <a href="https://github.com/keepthekiwi/agentendots#privacy">README</a> has the full list.</span><span lang="de">Ein kleines Skript meldet, was jede Sitzung gerade tut. Es notiert zum Beispiel Uhrzeit, Kennung der Sitzung, Name des benutzten Tools und Modell, bei manchen Apps auch den Projektordner. Deine Eingaben und die Antworten speichert es nie. Die ganze Liste steht in der <a href="https://github.com/keepthekiwi/agentendots/blob/main/README.de.md#datenschutz">README</a>.</span></p>
+</div></section>
+
+<section class="setup" id="install"><div class="wrap">
+  <h2><span lang="en">Install</span><span lang="de">Installieren</span></h2>
+  <p><span lang="en">Your Mac builds AgentenDots from the source code. You need macOS 15 or later and Swift 6.2 or later, from Xcode 26 or its Command Line Tools. If they’re missing, run <code>xcode-select --install</code> first. Then open Terminal and enter:</span><span lang="de">Dein Mac baut AgentenDots aus dem Quellcode. Du brauchst macOS 15 oder neuer und Swift 6.2 oder neuer, aus Xcode 26 oder den Command Line Tools. Fehlen sie, gib zuerst <code>xcode-select --install</code> ein. Danach im Terminal:</span></p>
+<pre>git clone https://github.com/keepthekiwi/agentendots.git
+cd agentendots
+scripts/install.sh</pre>
+  <p><span lang="en">The script puts two apps in the Applications folder of your home folder and adds hooks to <code>~/.claude/settings.json</code>. If you use the ChatGPT app, it also adds them to <code>~/.codex/hooks.json</code>. Your own entries stay as they are, and each file is backed up first.</span><span lang="de">Das Skript legt zwei Apps in den Ordner „Programme“ deines Benutzerordners und trägt Hooks in <code>~/.claude/settings.json</code> ein. Nutzt du die ChatGPT-App, kommen sie auch in <code>~/.codex/hooks.json</code>. Deine eigenen Einträge bleiben, und vorher entsteht von jeder Datei eine Sicherungskopie.</span></p>
+  <p class="note"><span lang="en">To remove everything again, run <code>scripts/uninstall.sh</code>.</span><span lang="de">Mit <code>scripts/uninstall.sh</code> wirst du alles wieder los.</span></p>
+</div></section>
+
+<section id="thanks"><div class="wrap">
+  <h2><span lang="en">If AgentenDots helps you</span><span lang="de">Wenn AgentenDots dir hilft</span></h2>
+  <p><span lang="en">It’s free, and you don’t owe me anything. If you’d like to say thanks anyway, you can buy me a coffee. The button opens PayPal, and you choose the amount.</span><span lang="de">Es ist kostenlos, und du bist mir nichts schuldig. Wenn du trotzdem Danke sagen magst, kannst du mir einen Kaffee spendieren. Der Knopf öffnet PayPal, den Betrag bestimmst du.</span></p>
+  <p class="actions"><a class="button" href="https://paypal.me/keepthekiwi" rel="noopener"><span lang="en">Buy me a coffee</span><span lang="de">Kaffee spendieren</span></a>
+    <a href="https://github.com/keepthekiwi/agentendots"><span lang="en">Or leave a star on GitHub</span><span lang="de">Oder einen Stern auf GitHub dalassen</span></a></p>
+  <p class="note"><span lang="en">The code is licensed under the GPL-3.0. Found a bug? <a href="https://github.com/keepthekiwi/agentendots/issues">Report it on GitHub.</a></span><span lang="de">Der Code steht unter der Lizenz GPL-3.0. Fehler gefunden? <a href="https://github.com/keepthekiwi/agentendots/issues">Auf GitHub melden.</a></span></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>AgentenDots</span>
+  <a href="https://github.com/keepthekiwi/agentendots">GitHub</a>
+  <a href="https://github.com/keepthekiwi/agentendots/blob/main/LICENSE"><span lang="en">License</span><span lang="de">Lizenz</span></a>
+  <span><span lang="en">This page sets no cookies and loads nothing from other sites.</span><span lang="de">Diese Seite setzt keine Cookies und lädt nichts von anderen Seiten.</span></span>
+</div></footer>
+<script src="page.js"></script>
+</body>
+</html>
