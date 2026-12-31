@@ -88,6 +88,18 @@ F="$WORK/a.once"
 python3 "$TOOL" remove --codex --file "$F" >/dev/null
 check "ChatGPT: Entfernen lässt die Claude-Einträge unberührt" 'python3 "$TOOL" status --file "$F" | grep -q "15 of 15"'
 
+# Weitere Claude-Ordner im Benutzerordner (--others), an einem künstlichen Benutzerordner.
+H="$WORK/heim"
+mkdir -p "$H/.claude" "$H/.claude_eins" "$H/.claude-zwei" "$H/.claude_leer" "$H/.claude_kaputt" "$H/.claude_verweis"
+for o in .claude_eins .claude-zwei .claude_kaputt .claude_verweis; do echo '{}' >"$H/$o/.claude.json"; done
+echo '{"model":"x"}' >"$H/.claude-zwei/settings.json"; echo '{kaputt' >"$H/.claude_kaputt/settings.json"; echo '{}' >"$H/.claude/settings.json"
+ln -s "$H/.claude/settings.json" "$H/.claude_verweis/settings.json"; ln -s "$H/.claude_eins" "$H/.claude_link"
+HOME="$H" python3 "$TOOL" add --others >/dev/null 2>&1; rc=$?
+check "Weitere Ordner: Hooks stehen in jedem, auch ohne vorhandene Datei" 'python3 "$TOOL" status --file "$H/.claude_eins/settings.json" | grep -q "15 of 15" && python3 "$TOOL" status --file "$H/.claude-zwei/settings.json" | grep -q "15 of 15" && /usr/bin/jq -e ".model == \"x\"" "$H/.claude-zwei/settings.json" >/dev/null'
+check "Weitere Ordner: ungenutzte, kaputte und verwiesene Dateien bleiben unberührt" '[ "$rc" -ne 0 ] && [ ! -e "$H/.claude_leer/settings.json" ] && [ "$(cat "$H/.claude_kaputt/settings.json")" = "{kaputt" ] && [ -L "$H/.claude_verweis/settings.json" ] && [ "$(cat "$H/.claude/settings.json")" = "{}" ]'
+HOME="$H" python3 "$TOOL" remove --others >/dev/null 2>&1
+check "Weitere Ordner: Entfernen nimmt nur die eigenen Einträge" '[ "$(/usr/bin/jq -c . "$H/.claude-zwei/settings.json")" = "{\"model\":\"x\"}" ] && [ "$(/usr/bin/jq -c . "$H/.claude_eins/settings.json")" = "{}" ]'
+
 echo
 echo "Einstellungs-Tests: $pass bestanden, $fail fehlgeschlagen"
 [ "$fail" -eq 0 ]

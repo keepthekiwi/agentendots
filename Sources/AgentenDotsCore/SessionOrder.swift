@@ -17,17 +17,34 @@ public struct SessionOrder: Sendable, Equatable {
 
     /// Liefert die vorhandenen Sitzungen in Anzeige-Reihenfolge.
     /// `present` ist die Standard-Reihenfolge (nach erstem Auftreten); Unbekanntes wird hinten angefügt.
-    public mutating func arrange(_ present: [String]) -> [String] {
+    ///
+    /// Teilt der Nutzer seine Liste mit eigenen Linien ein, kommen neue Sitzungen, für die `fresh` gilt, unter die Linie
+    /// "Neu" ganz am Ende. Sonst sähe es aus, als gehörten sie zur letzten Kategorie.
+    public mutating func arrange(_ present: [String], fresh: (String) -> Bool = { _ in false }) -> [String] {
         var known = Set(ids)
         let presentSet = Set(present)
-        for id in present where known.insert(id).inserted { ids.insert(id, at: endOfList(presentSet)) }
+        let hasOwnLines = ids.contains { ListLines.isLine($0) && $0 != ListLines.t3 && $0 != ListLines.fresh }
+        var new: [String] = []
+        for id in present where known.insert(id).inserted {
+            if hasOwnLines, fresh(id) { new.append(id) } else { ids.insert(id, at: endOfList(presentSet)) }
+        }
+        if !new.isEmpty {
+            let place = section(of: ListLines.fresh)
+            let earlier = place.map { Array(ids[$0].dropFirst()) } ?? []
+            if let place { ids.removeSubrange(place) }
+            ids += [ListLines.fresh] + earlier + new
+        }
         if ids.count > Self.maxRemembered {
             // Zuerst die ältesten Einträge vergessen, die gerade nicht angezeigt werden.
+            // Unter "Neu" und bei T3 Code geht dabei nichts verloren: Dort landen sie von selbst wieder.
             var surplus = ids.count - Self.maxRemembered
-            ids.removeAll { id in
-                guard surplus > 0, !presentSet.contains(id), !ListLines.isLine(id) else { return false }
-                surplus -= 1
-                return true
+            let loose = Set([ListLines.fresh, ListLines.t3].compactMap(section).flatMap { ids[$0] })
+            for pass in [loose, Set(ids)] {
+                ids.removeAll { id in
+                    guard surplus > 0, pass.contains(id), !presentSet.contains(id), !ListLines.isLine(id) else { return false }
+                    surplus -= 1
+                    return true
+                }
             }
         }
         return ids.filter { presentSet.contains($0) }
@@ -52,6 +69,12 @@ public struct SessionOrder: Sendable, Equatable {
     }
 
     // MARK: Trennlinien
+
+    /// Eine Linie und alles unter ihr bis zur nächsten. `nil`, wenn es sie nicht gibt.
+    private func section(of line: String) -> Range<Int>? {
+        guard let start = ids.firstIndex(of: line) else { return nil }
+        return start..<(ids[(start + 1)...].firstIndex(where: ListLines.isLine) ?? ids.count)
+    }
 
     /// Wo eine neue Sitzung hinkommt: ans Ende, aber vor eine Trennlinie, deren Sitzungen alle geschlossen sind.
     /// Sonst erschiene diese Linie wieder, und zwar über einer Sitzung, die nicht zu ihr gehört.
@@ -89,6 +112,12 @@ public struct SessionOrder: Sendable, Equatable {
         ids.removeAll { $0 == line && ListLines.isLine($0) }
     }
 
+    /// Tauscht eine Linie an ihrer Stelle gegen eine andere aus.
+    public mutating func replace(line: String, with other: String) {
+        guard ListLines.isLine(line), ListLines.isLine(other), !ids.contains(other), let place = ids.firstIndex(of: line) else { return }
+        ids[place] = other
+    }
+
     /// Schiebt diese Sitzungen ans Ende, mit der Linie `line` direkt darüber. Ihre Reihenfolge untereinander bleibt.
     ///
     /// Eine eigene Linie des Nutzers, unter der nur solche Sitzungen stehen, zieht mit. Stünde sie danach direkt unter
@@ -120,6 +149,8 @@ public struct SessionOrder: Sendable, Equatable {
     /// Bis dahin bleiben sie gemerkt: Startet die Claude-App neu, stehen Sitzungen und Linien wieder wie vorher.
     public mutating func dropEmptyLines(rows: [String]) {
         let visible = Set(lines(above: rows).values)
+        // Was unter "Neu" stand und zu ist, hatte noch keine Kategorie. Ohne die Linie gälte es als Teil der vorigen.
+        if !visible.contains(ListLines.fresh), let place = section(of: ListLines.fresh) { ids.removeSubrange(place) }
         ids.removeAll { ListLines.isLine($0) && !visible.contains($0) }
     }
 }

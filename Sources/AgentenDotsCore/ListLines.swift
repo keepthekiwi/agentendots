@@ -12,6 +12,11 @@ public struct ListLines: Sendable, Equatable {
     /// Die Linie über T3 Code. Sie entsteht von selbst und steht mit T3 Code immer am Ende (`SessionOrder.pinToEnd`).
     public static let t3 = prefix + "t3"
 
+    /// Die Linie "Neu": Unter ihr sammeln sich am Ende Sitzungen, die der Nutzer noch keiner Kategorie zugeordnet hat
+    /// (`SessionOrder.arrange`). Ihr Name folgt der Sprache und wird nicht gespeichert.
+    public static let fresh = prefix + "neu"
+    public static var freshName: String { L("New", "Neu") }
+
     /// Kennung → Name. Ein leerer Name heißt: schlichte Linie.
     public private(set) var names: [String: String]
 
@@ -25,6 +30,9 @@ public struct ListLines: Sendable, Equatable {
     public static func clean(_ name: String) -> String {
         String((TitleParser.clean(name) ?? "").prefix(maxNameLength)).trimmingCharacters(in: .whitespaces)
     }
+
+    /// Der Name, der in der Liste steht.
+    public func name(of id: String) -> String { id == Self.fresh ? Self.freshName : names[id] ?? "" }
 
     /// Legt eine neue, noch namenlose Linie an. `nil`, wenn es schon zu viele gibt.
     public mutating func create() -> String? {

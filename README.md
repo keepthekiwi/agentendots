@@ -16,7 +16,7 @@ Move the mouse to the dots to open the list.
 
 ## What you can do
 
-- **Sort with lines.** Rest the mouse between two sessions until a line appears, then click it. Type a name and press Enter, or just press Enter for a plain line. Double-click a line to rename it, drag it to move it, and click its × to remove it. A line disappears once the sessions below it are closed.
+- **Sort with lines.** Rest the mouse between two sessions until a line appears, then click it. Type a name and press Enter, or just press Enter for a plain line. Double-click a line to rename it, drag it to move it, and click its × to remove it. A line disappears once the sessions below it are closed. Sessions you have not sorted yet collect at the end, under a line named “New”.
 - **Change the order.** Drag sessions up or down.
 - **Get told when it’s done.** Right-click a dot. One purple ring means every time, two rings mean once. When the session is done, “ready” appears next to the camera.
 - **Rename sessions.** Double-click the name. This works for Claude Code sessions in the Claude app, which picks up the new name within about half a minute.
@@ -53,7 +53,7 @@ cd agentendots
 scripts/install.sh
 ```
 
-The script builds two apps and puts them in `~/Applications`. It creates `~/Library/Application Support/AgentenDots` and adds hooks to `~/.claude/settings.json`. If you use the ChatGPT app, it also adds hooks to `~/.codex/hooks.json` and a start script to `~/.codex/hooks`. Your own entries stay as they are, and each settings file is backed up next to the original first.
+The script builds two apps and puts them in `~/Applications`. It creates `~/Library/Application Support/AgentenDots` and adds hooks to `~/.claude/settings.json`, and to the same file in other Claude Code folders such as `~/.claude_openrouter`, which T3 Code uses for other providers. If you use the ChatGPT app, it also adds hooks to `~/.codex/hooks.json` and a start script to `~/.codex/hooks`. Your own entries stay as they are, and each settings file is backed up next to the original first.
 
 Sessions that are already running appear with their next activity. To update, run `git pull` and `scripts/install.sh` again.
 

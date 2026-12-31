@@ -16,7 +16,7 @@ Fährst du mit der Maus auf die Punkte, öffnet sich die Liste.
 
 ## Was du damit machen kannst
 
-- **Mit Linien ordnen.** Lass die Maus zwischen zwei Sitzungen stehen, bis eine Linie erscheint, und klick sie an. Tipp einen Namen ein und drück Enter. Ohne Namen bleibt es eine schlichte Linie. Mit einem Doppelklick benennst du sie um, durch Ziehen verschiebst du sie, und das × entfernt sie. Sind die Sitzungen unter ihr geschlossen, verschwindet sie von selbst.
+- **Mit Linien ordnen.** Lass die Maus zwischen zwei Sitzungen stehen, bis eine Linie erscheint, und klick sie an. Tipp einen Namen ein und drück Enter. Ohne Namen bleibt es eine schlichte Linie. Mit einem Doppelklick benennst du sie um, durch Ziehen verschiebst du sie, und das × entfernt sie. Sind die Sitzungen unter ihr geschlossen, verschwindet sie von selbst. Sitzungen, die du noch nicht einsortiert hast, sammeln sich am Ende unter einer Linie „Neu“.
 - **Reihenfolge ändern.** Zieh Sitzungen nach oben oder unten.
 - **Bescheid bekommen.** Klick mit der rechten Maustaste auf einen Punkt. Ein lila Ring heißt jedes Mal, zwei Ringe heißen einmal. Ist die Sitzung fertig, erscheint neben der Kamera „ready“.
 - **Sitzungen umbenennen.** Doppelklick auf den Namen. Das geht bei Claude-Code-Sitzungen in der Claude-App, die den neuen Namen innerhalb etwa einer halben Minute übernimmt.
@@ -53,7 +53,7 @@ cd agentendots
 scripts/install.sh
 ```
 
-Das Skript baut zwei Apps und legt sie in `~/Applications`. Es erstellt den Ordner `~/Library/Application Support/AgentenDots` und trägt Hooks in `~/.claude/settings.json` ein. Nutzt du die ChatGPT-App, kommen außerdem Hooks in `~/.codex/hooks.json` und ein Startskript in `~/.codex/hooks` dazu. Deine eigenen Einträge bleiben, wie sie sind, und von jeder Einstellungsdatei entsteht vorher daneben eine Sicherungskopie.
+Das Skript baut zwei Apps und legt sie in `~/Applications`. Es erstellt den Ordner `~/Library/Application Support/AgentenDots` und trägt Hooks in `~/.claude/settings.json` ein, ebenso in dieselbe Datei weiterer Claude-Code-Ordner wie `~/.claude_openrouter`, die T3 Code für andere Anbieter nutzt. Nutzt du die ChatGPT-App, kommen außerdem Hooks in `~/.codex/hooks.json` und ein Startskript in `~/.codex/hooks` dazu. Deine eigenen Einträge bleiben, wie sie sind, und von jeder Einstellungsdatei entsteht vorher daneben eine Sicherungskopie.
 
 Sitzungen, die schon laufen, erscheinen mit ihrer nächsten Aktivität. Für eine neue Version gib `git pull` ein und starte `scripts/install.sh` noch einmal.
 

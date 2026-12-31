@@ -129,7 +129,7 @@ sleep 0.5; pgrep -f "AgentenDotsTest.app/Contents/XPCServices" >/dev/null && bad
 scripts/simulate.sh leeren >/dev/null; scripts/simulate.sh demo >/dev/null
 linien=$(still --selbsttest-linien --ohne-maus 2>/dev/null); rc=$?
 echo "$linien" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
-[ "$rc" -eq 0 ] && [ "$(echo "$linien" | grep -c '^ok')" -ge 21 ] && ! echo "$linien" | grep -q '^FEHLER' || bad "Selbsttest Trennlinien"
+[ "$rc" -eq 0 ] && [ "$(echo "$linien" | grep -c '^ok')" -ge 25 ] && ! echo "$linien" | grep -q '^FEHLER' || bad "Selbsttest Trennlinien"
 # T3 Code steht von selbst am Ende, unter der Linie "T3".
 scripts/simulate.sh t3 >/dev/null
 t3=$(still --selbsttest-t3 --ohne-maus 2>/dev/null); rc=$?

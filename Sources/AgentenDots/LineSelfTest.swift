@@ -158,6 +158,30 @@ extension AppDelegate {
         check(lines() == [line], "Schalter an: Die Linie ist wieder da")
         settings.close()
 
+        /// Eine Sitzung, die die App noch nie gesehen hat, meldet sich oder endet.
+        func send(_ id: String, _ name: String) {
+            model.apply([HookEvent(name: name, session: id, host: "local_" + id, reason: "other", timestamp: Date().timeIntervalSince1970)])
+            refreshNow()
+            island.expandAllForTesting()
+        }
+        let known = list.ids, fresh = ListLines.fresh
+        send("sim-neu-1", "UserPromptSubmit")
+        send("sim-neu-2", "UserPromptSubmit")
+        check(list.ids == known + [fresh, "local_sim-neu-1", "local_sim-neu-2"] && view.rows.suffix(2).first?.line?.name == L("New", "Neu"),
+              "Neue Sitzungen stehen am Ende unter der Linie „Neu“")
+        model.renameLine(id: fresh, to: "Angebote")
+        refreshNow()
+        let named = lines().last ?? ""
+        check(named != fresh && prefs.rowLines[named] == "Angebote" && list.ids == known + [named, "local_sim-neu-1", "local_sim-neu-2"],
+              "Umbenannt wird aus „Neu“ eine eigene Kategorie")
+        send("sim-neu-3", "UserPromptSubmit")
+        check(Array(list.ids.suffix(2)) == [fresh, "local_sim-neu-3"], "Die nächste neue Sitzung bekommt wieder ein „Neu“")
+        for n in 1...3 { send("sim-neu-\(n)", "SessionEnd") }
+        model.removeLine(id: named)
+        model.removeLine(id: fresh)
+        refreshNow()
+        check(list.ids == known, "Sind sie zu, ist „Neu“ wieder weg")
+
         island.expandAllForTesting()
         let close = LineView.closeRect(in: lineRect(line))
         list.moved(to: middle(close))

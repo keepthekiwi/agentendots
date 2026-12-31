@@ -124,6 +124,15 @@
         fi
     fi
 
+    # Ordner von Claude Code. T3 Code startet Claude für andere Anbieter mit einem eigenen (zum Beispiel ~/.claude_openrouter).
+    # Es zählen nur Ordner direkt im Benutzerordner, deren Name so beginnt.
+    claude="$HOME/.claude"
+    case "${CLAUDE_CONFIG_DIR:-}" in
+        "$HOME"/.claude[_-]*)
+            case "${CLAUDE_CONFIG_DIR#"$HOME"/}" in */*|*..*) ;; *) claude="$CLAUDE_CONFIG_DIR" ;; esac
+            ;;
+    esac
+
     # Jüngste Antwort des Modells mit Verbrauchsangaben aus dem letzten Stück eines Protokolls. Das Wort "usage" steht
     # auch in anderen Zeilen (Ergebnisse von Werkzeugen, Anhänge), deshalb zählt nur der Typ "assistant".
     last_usage() {
@@ -131,7 +140,7 @@
     }
 
     # Füllstand des Kontextfensters, Modell und Reasoning-Stufe: nur am Ende eines Schritts des Haupt-Agenten,
-    # nur aus dem Protokoll der Sitzung unter ~/.claude/projects und nur aus dessen letztem Stück.
+    # nur aus dem Protokoll der Sitzung unter ~/.claude/projects (oder dem eigenen Ordner, siehe oben) und nur aus dessen letztem Stück.
     # Übernommen werden eine Zahl und zwei kurze Kennungen (zum Beispiel "claude-opus-5-5" und "medium"),
     # die nur aus Buchstaben, Ziffern, Punkt, Binde- und Unterstrich bestehen dürfen. Im Modellnamen ist auch
     # ein Schrägstrich erlaubt ("deepseek/deepseek-v4.1-flash"), so heißen Modelle anderer Anbieter.
@@ -139,7 +148,7 @@
         *'"a":""'*)
             case "$line" in
                 *'"e":"Stop"'*|*'"e":"PostToolUse"'*|*'"e":"PostToolUseFailure"'*)
-                    root="${AGENTENDOTS_PROTOKOLLE:-$HOME/.claude/projects}"
+                    root="${AGENTENDOTS_PROTOKOLLE:-$claude/projects}"
                     case "$transcript" in
                         "$root"/*.jsonl)
                             case "$transcript" in *..*) transcript="" ;; esac
@@ -171,7 +180,7 @@
             # Ereignis aus einem Subagenten: Art und Kurzbeschreibung aus dessen Begleitdatei, nach einem
             # Werkzeug zusätzlich Modell, Reasoning-Stufe und Füllstand aus dem letzten Stück seines Protokolls.
             # Gelesen wird nur unter ~/.claude/projects, im Ordner der eigenen Sitzung, ohne Verweise.
-            root="${AGENTENDOTS_PROTOKOLLE:-$HOME/.claude/projects}"
+            root="${AGENTENDOTS_PROTOKOLLE:-$claude/projects}"
             case "$transcript" in *..*) transcript="" ;; esac
             case "$transcript" in
                 "$root"/*.jsonl)

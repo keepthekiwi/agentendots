@@ -63,6 +63,72 @@ struct ListLinesTests {
         #expect(order.ids.contains(k) && order.ids.count == SessionOrder.maxRemembered)
     }
 
+    // MARK: Linie "Neu"
+
+    private let n = ListLines.fresh
+
+    @Test("Neue Sitzungen kommen ans Ende unter die Linie Neu, bekannte bleiben in ihrer Kategorie")
+    func fresh() {
+        var order = SessionOrder(ids: [k, "a", "b"])
+        #expect(order.arrange(["a", "b", "x"]) { _ in true } == ["a", "b", "x"])
+        #expect(order.ids == [k, "a", "b", n, "x"] && order.lines(above: ["a", "b", "x"]) == ["a": k, "x": n])
+        _ = order.arrange(["a", "b", "x", "y"]) { _ in true }
+        #expect(order.ids == [k, "a", "b", n, "x", "y"], "Es bleibt bei einer Linie")
+        // In eine Kategorie gezogen ist sie zugeordnet, auch nach dem Schließen und Wiederkommen.
+        order.move("x", toDisplayIndex: 1, among: [k, "a", "b", n, "x", "y"])
+        _ = order.arrange(["a", "b", "y"]) { _ in true }
+        _ = order.arrange(["a", "b", "y", "x"]) { _ in true }
+        #expect(order.ids == [k, "x", "a", "b", n, "y"])
+    }
+
+    @Test("Ohne eigene Linien gibt es kein Neu, ausgenommene Sitzungen kommen nicht darunter")
+    func freshNotNeeded() {
+        var plain = SessionOrder(ids: ["a", ListLines.t3, "t1"])
+        _ = plain.arrange(["a", "x"]) { _ in true }
+        #expect(plain.ids == ["a", "x", ListLines.t3, "t1"])
+        var order = SessionOrder(ids: [k, "a"])
+        _ = order.arrange(["a", "t1", "x"]) { $0 != "t1" }
+        #expect(order.ids == [k, "a", "t1", n, "x"])
+        #expect(order.pinToEnd(["t1"], under: ListLines.t3, present: ["a", "t1", "x"]) == nil)
+        #expect(order.ids == [k, "a", n, "x", ListLines.t3, "t1"], "T3 Code steht auch dann ganz am Ende")
+        _ = order.arrange(["a", "t1", "x", "y"]) { $0 != "t1" }
+        _ = order.pinToEnd(["t1"], under: ListLines.t3, present: ["a", "t1", "x", "y"])
+        #expect(order.ids == [k, "a", n, "x", "y", ListLines.t3, "t1"])
+    }
+
+    @Test("Neu rückt hinter eine geschlossene Kategorie und lässt sie in Ruhe")
+    func freshBehindClosed() {
+        var order = SessionOrder(ids: [k, "a", n, "x", p, "zu"])
+        _ = order.arrange(["a", "x", "y"]) { _ in true }
+        #expect(order.ids == [k, "a", p, "zu", n, "x", "y"])
+        #expect(order.lines(above: ["a", "x", "y"]) == ["a": k, "x": n])
+    }
+
+    @Test("Ist unter Neu alles zu, vergisst Umstellen die Linie samt Sitzungen: Sie gelten danach wieder als neu")
+    func freshForgotten() {
+        var order = SessionOrder(ids: [k, "a", "b", n, "zu"])
+        order.dropEmptyLines(rows: ["a", "b"])
+        #expect(order.ids == [k, "a", "b"])
+        _ = order.arrange(["a", "b", "zu"]) { _ in true }
+        #expect(order.ids == [k, "a", "b", n, "zu"])
+        order.replace(line: n, with: p)
+        #expect(order.ids == [k, "a", "b", p, "zu"])
+    }
+
+    @Test("Volle Merkliste: Vergessen wird zuerst, was unter Neu und bei T3 Code steht, nicht die Zuordnung")
+    func freshSurplus() {
+        var order = SessionOrder(ids: [k, "alt", "a", ListLines.t3] + (0..<196).map { "t\($0)" })
+        _ = order.arrange(["a", "x"]) { _ in true }
+        #expect(order.ids.count == SessionOrder.maxRemembered && order.ids.contains("alt") && !order.ids.contains("t0"))
+        #expect(order.ids.suffix(2) == [n, "x"])
+    }
+
+    @Test("Der Name von Neu folgt der Sprache")
+    func freshName() {
+        let lines = ListLines(stored: [k: "Kunden"])
+        #expect(lines.name(of: n) == "Neu" && lines.name(of: k) == "Kunden" && lines.name(of: p) == "")
+    }
+
     // MARK: T3 Code am Ende
 
     private func pinned(_ ids: [String], _ members: Set<String>, present: Set<String>? = nil) -> (ids: [String], replaced: String?) {

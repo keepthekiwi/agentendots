@@ -34,6 +34,8 @@ chmod 700 "$STATE/hook.sh"
 
 echo "3/5 Hooks in ~/.claude/settings.json (a backup is kept next to it)"
 python3 "$ROOT/scripts/settings_hooks.py" add
+# Weitere Claude-Ordner, zum Beispiel ~/.claude_openrouter: T3 Code nutzt sie für andere Anbieter. Klappt es dort nicht, geht es trotzdem weiter.
+python3 "$ROOT/scripts/settings_hooks.py" add --others || true
 
 # ChatGPT-App (Codex), falls vorhanden: kleines Startskript ohne Leerzeichen im Pfad und Hooks in ~/.codex/hooks.json.
 # Die ChatGPT-App führt neue Hooks erst aus, nachdem du sie dort bestätigt hast (Einstellungen > Hooks).

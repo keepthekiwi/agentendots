@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "1/3 Remove hooks from ~/.claude/settings.json"
 python3 "$ROOT/scripts/settings_hooks.py" remove
+python3 "$ROOT/scripts/settings_hooks.py" remove --others || true
 
 if [ -f "$HOME/.codex/hooks.json" ]; then
     echo "    ChatGPT app: remove hooks from ~/.codex/hooks.json"

@@ -5,12 +5,15 @@
     settings_hooks.py remove [--file PFAD]
     settings_hooks.py status [--file PFAD]
 
+Mit --others statt --file gilt der Befehl für alle weiteren Claude-Ordner im Benutzerordner (siehe other_files).
+
 Regeln:
 - Fremde Einträge bleiben unverändert. Es wird nur ergänzt bzw. nur Eigenes entfernt.
 - Ist die Datei kein gültiges JSON, wird nichts geschrieben.
 - Vor jeder Änderung entsteht eine Sicherungskopie daneben.
 - Geschrieben wird erst in eine Zwischendatei, dann wird sie in einem Schritt ersetzt.
 """
+import glob
 import json
 import os
 import shutil
@@ -42,6 +45,20 @@ def use_codex():
 
 # Die ChatGPT-App erlaubt für diese beiden Ereignisse höchstens wenige Sekunden und keinen Hintergrund-Modus.
 CODEX_SHORT_EVENTS = {"SessionEnd", "Interrupt"}
+
+
+def other_files():
+    """Einstellungsdateien weiterer Claude-Ordner, zum Beispiel ~/.claude_openrouter.
+
+    T3 Code startet Claude für andere Anbieter mit einem eigenen Ordner (CLAUDE_CONFIG_DIR). Hooks aus ~/.claude gelten
+    dort nicht. Es zählen nur echte Ordner, die Claude Code schon benutzt hat (sie enthalten .claude.json).
+    """
+    home = os.path.expanduser("~")
+    folders = sorted(glob.glob(os.path.join(home, ".claude_*")) + glob.glob(os.path.join(home, ".claude-*")))
+    files = [os.path.join(f, "settings.json") for f in folders
+             if os.path.isdir(f) and not os.path.islink(f) and os.path.isfile(os.path.join(f, ".claude.json"))]
+    # Ein Verweis führt womöglich auf die Hauptdatei, dort stehen die Hooks schon.
+    return [f for f in files if not os.path.islink(f)]
 
 
 def our_entry(event=None):
@@ -143,6 +160,15 @@ def main(argv):
     if len(argv) < 2 or argv[1] not in ("add", "remove", "status"):
         print(__doc__)
         return 2
+    if "--others" in argv:
+        # Eine unlesbare Datei hält die übrigen nicht auf.
+        results = []
+        for file in other_files():
+            if argv[1] == "remove" and not os.path.exists(file):
+                continue
+            print(f"{file}:")
+            results.append(main([argv[0], argv[1], "--file", file]))
+        return max(results, default=0)
     path = os.path.expanduser("~/.claude/settings.json")
     if "--codex" in argv:
         use_codex()

@@ -120,6 +120,24 @@ newdir px
 OUT=$(CLAUDE_CODE_ENTRYPOINT=t3-code AGENTENDOTS_DIR="$D" AGENTENDOTS_PROTOKOLLE="$WORK/proto-x" "$HOOK" <"$WORK/px.json" 2>&1); RC=$?
 check "T3 Code: Modellname eines anderen Anbieters wird übernommen" '[ "$RC" -eq 0 ] && [ -z "$OUT" ] && /usr/bin/jq -e ".o == \"t3-code\" and .m == \"deepseek/deepseek-v4.1-flash-1214\" and .ef == \"high\" and .c == 7" "$LOG" >/dev/null'
 
+# T3 Code startet Claude für andere Anbieter mit einem eigenen Ordner (CLAUDE_CONFIG_DIR). Auch dessen Protokolle zählen,
+# aber nur direkt im Benutzerordner und nur mit passendem Namen.
+H="$WORK/heim"
+for o in .claude_anbieter woanders .claude_anbieter/tief; do
+    mkdir -p "$H/$o/projects/projekt"; cp "$PX/x.jsonl" "$H/$o/projects/projekt/x.jsonl"
+done
+eigen() { # eigen <Name des Tests> <Ordner>
+    newdir "$1"
+    printf '{"session_id":"t3-eigen","hook_event_name":"PostToolUse","tool_name":"Bash","cwd":"/tmp","transcript_path":"%s"}' "$H/$2/projects/projekt/x.jsonl" >"$WORK/eigen.json"
+    OUT=$(HOME="$H" CLAUDE_CONFIG_DIR="$H/$2" CLAUDE_CODE_ENTRYPOINT=t3-code AGENTENDOTS_DIR="$D" "$HOOK" <"$WORK/eigen.json" 2>&1); RC=$?
+}
+eigen eigen1 .claude_anbieter
+check "Eigener Claude-Ordner: Modell, Stufe und Füllstand kommen aus dessen Protokoll" '[ "$RC" -eq 0 ] && [ -z "$OUT" ] && /usr/bin/jq -e ".o == \"t3-code\" and .m == \"deepseek/deepseek-v4.1-flash-1214\" and .c == 7" "$LOG" >/dev/null'
+eigen eigen2 woanders
+check "Ordner mit anderem Namen: gemeldet wird, das Protokoll bleibt ungelesen" '[ "$RC" -eq 0 ] && /usr/bin/jq -e ".o == \"t3-code\" and (has(\"m\") | not)" "$LOG" >/dev/null'
+eigen eigen3 .claude_anbieter/tief
+check "Ordner weiter unten: das Protokoll bleibt ungelesen" '[ "$RC" -eq 0 ] && /usr/bin/jq -e "has(\"m\") | not" "$LOG" >/dev/null'
+
 D="$WORK/gibtesnicht"; LOG="$D/events.log"; run "$WORK/normal.json"
 check "fehlender Ordner: kein Fehler, nichts angelegt" '[ "$RC" -eq 0 ] && [ -z "$OUT" ] && [ ! -e "$D" ]'
 

@@ -534,11 +534,13 @@ final class AppModel {
         return changed
     }
 
-    /// Sitzungen in Anzeige-Reihenfolge. Merkt sich neue Sitzungen am Ende der Reihenfolge.
+    /// Sitzungen in Anzeige-Reihenfolge. Merkt sich neue Sitzungen am Ende der Reihenfolge, unter der Linie "Neu".
+    /// T3 Code hat seinen festen Platz.
     private func arrangedIDs() -> [String] {
         let before = order
-        var ids = order.arrange(store.ordered.map(\.id))
-        if Prefs.shared.t3AtEnd {
+        let t3AtEnd = Prefs.shared.t3AtEnd
+        var ids = order.arrange(store.ordered.map(\.id)) { !t3AtEnd || store.sessions[$0]?.origin != SessionOrigin.t3 }
+        if t3AtEnd {
             let t3 = Set(store.sessions.values.filter { $0.origin == SessionOrigin.t3 }.map(\.id))
             if !t3.isDisjoint(with: ids) {
                 let replaced = order.pinToEnd(t3, under: ListLines.t3, present: Set(ids))
@@ -637,7 +639,7 @@ final class AppModel {
         if Prefs.shared.showLines {
             let above = order.lines(above: rows.map(anchor))
             for i in rows.indices {
-                rows[i].line = above[anchor(rows[i])].map { Row.Line(id: $0, name: lines.names[$0] ?? "") }
+                rows[i].line = above[anchor(rows[i])].map { Row.Line(id: $0, name: lines.name(of: $0)) }
             }
         }
         return rows
@@ -845,6 +847,14 @@ final class AppModel {
     }
 
     func renameLine(id: String, to name: String) {
+        if id == ListLines.fresh {
+            // Mit eigenem Namen wird aus "Neu" eine gewöhnliche Kategorie. Die nächste neue Sitzung bekommt wieder ein "Neu".
+            guard ListLines.clean(name) != ListLines.freshName, let own = lines.create() else { return }
+            lines.rename(own, to: name)
+            reorder { $0.replace(line: id, with: own) }
+            Prefs.shared.rowLines = lines.names
+            return
+        }
         guard lines.rename(id, to: name) else { return }
         Prefs.shared.rowLines = lines.names
         onChange?()
