@@ -317,7 +317,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         divider()
         group(L("Dividers", "Trennlinien"))
         row(L("Lines between sessions", "Linien zwischen Sitzungen"), sub: L("Rest the mouse in between, then click", "Maus kurz dazwischen lassen, dann klicken"), .lines)
-        row(L("T3 Code at the end", "T3 Code ans Ende"), sub: L("Always last, under its own line “T3”", "Immer zuletzt, unter eigener Linie „T3“"), .t3AtEnd)
+        row(L("T3 Code at the end", "T3 Code ans Ende"), sub: L("Under its own line “T3”, above “New”", "Unter eigener Linie „T3“, über „Neu“"), .t3AtEnd)
         divider()
         group("Language / Sprache")
         choice(L("Interface", "Oberfläche"), items: Language.allCases.enumerated().map { ($1.name, $0) },

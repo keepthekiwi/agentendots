@@ -563,7 +563,8 @@ final class AppModel {
                 for twin in twins { order.remove(line: twin) }
                 if !twins.isEmpty, lines.keep(Set(order.ids)) { renamed = true }
                 if renamed { Prefs.shared.rowLines = lines.names }
-                ids = ids.filter { !t3.contains($0) } + ids.filter(t3.contains)
+                let present = Set(ids)
+                ids = order.ids.filter(present.contains)
             }
         } else {
             order.remove(line: ListLines.t3)

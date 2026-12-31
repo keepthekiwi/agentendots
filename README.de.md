@@ -16,7 +16,7 @@ Fährst du mit der Maus auf die Punkte, öffnet sich die Liste.
 
 ## Was du damit machen kannst
 
-- **Mit Linien ordnen.** Lass die Maus zwischen zwei Sitzungen stehen, bis eine Linie erscheint, und klick sie an. Tipp einen Namen ein und drück Enter. Ohne Namen bleibt es eine schlichte Linie. Mit einem Doppelklick benennst du sie um, durch Ziehen verschiebst du sie, und das × entfernt sie. Sind die Sitzungen unter ihr geschlossen, verschwindet sie von selbst. Sitzungen, die du noch nicht einsortiert hast, sammeln sich am Ende unter einer Linie „Neu“.
+- **Mit Linien ordnen.** Lass die Maus zwischen zwei Sitzungen stehen, bis eine Linie erscheint, und klick sie an. Tipp einen Namen ein und drück Enter. Ohne Namen bleibt es eine schlichte Linie. Mit einem Doppelklick benennst du sie um, durch Ziehen verschiebst du sie, und das × entfernt sie. Sind die Sitzungen unter ihr geschlossen, verschwindet sie von selbst. Sitzungen, die du noch nicht einsortiert hast, sammeln sich ganz unten unter einer Linie „Neu“.
 - **Reihenfolge ändern.** Zieh Sitzungen nach oben oder unten.
 - **Bescheid bekommen.** Klick mit der rechten Maustaste auf einen Punkt. Ein lila Ring heißt jedes Mal, zwei Ringe heißen einmal. Ist die Sitzung fertig, erscheint neben der Kamera „ready“.
 - **Sitzungen umbenennen.** Doppelklick auf den Namen. Das geht bei Claude-Code-Sitzungen in der Claude-App, die den neuen Namen innerhalb etwa einer halben Minute übernimmt.
@@ -34,7 +34,7 @@ Fast alles davon lässt sich in den Einstellungen abschalten (Zahnrad in der off
 | Claude-App, Modus „Code“ | Ein Klick auf den Punkt öffnet die Sitzung. |
 | Claude Code in VS Code | Erweiterung und eingebautes Terminal. Ein Klick öffnet den Projektordner. |
 | ChatGPT-App | Der Agent (Codex). Bestätige die Hooks einmal in der ChatGPT-App unter Einstellungen > Hooks. |
-| T3 Code | Alle Unterhaltungen teilen sich eine Zeile. Mit der Maus darauf siehst du sie einzeln. Die Zeile steht immer am Ende der Liste, unter einer Trennlinie „T3“. |
+| T3 Code | Alle Unterhaltungen teilen sich eine Zeile. Mit der Maus darauf siehst du sie einzeln. Die Zeile steht am Ende der Liste, unter einer Trennlinie „T3“. Nur „Neu“ kommt noch danach. |
 | Claude Chat und Cowork (Beta) | Anfangs aus. Das Auslesen klappt noch nicht zuverlässig und braucht die Bedienungshilfen. |
 
 Claude-Code-Sitzungen in anderen Terminals erscheinen nicht.

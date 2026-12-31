@@ -260,6 +260,25 @@ check(lines().isEmpty && ownNames().isEmpty, "Klick auf das (×) entfernt die Li
         refreshNow()
         check(list.ids == Array(others.dropFirst()) + [others[0], line, t3], "Eine andere Sitzung ganz nach unten gezogen: Sie steht über der Linie")
 
+        // Eine neue Sitzung steht unter "Neu", und zwar auch unter T3 Code. Dafür braucht es eine eigene Linie.
+        let category = model.addLine(above: others[1]), fresh = ListLines.fresh, new = "local_sim-neu-t3"
+        if let category { model.renameLine(id: category.id, to: "Kunden") }
+        func send(_ name: String) {
+            model.apply([HookEvent(name: name, session: "sim-neu-t3", host: new, reason: "other", timestamp: Date().timeIntervalSince1970)])
+            refreshNow()
+            island.expandAllForTesting()
+        }
+        send("UserPromptSubmit")
+        check(Array(list.ids.suffix(4)) == [line, t3, fresh, new], "Neue Sitzung: „Neu“ steht ganz unten, auch unter T3 Code")
+        TestMouse.drag(from: middle(t3), to: NSPoint(x: 100, y: view.bounds.maxY + 200), in: view)
+        refreshNow()
+        check(Array(list.ids.suffix(4)) == [line, t3, fresh, new], "T3 Code unter „Neu“ gezogen: „Neu“ bleibt ganz unten")
+        send("SessionEnd")
+        model.removeLine(id: fresh)
+        if let category { model.removeLine(id: category.id) }
+        refreshNow()
+        island.expandAllForTesting()
+
         model.renameLine(id: line, to: "")
         prefs.groupT3 = false
         refreshNow()

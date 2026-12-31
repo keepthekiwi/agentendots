@@ -9,7 +9,7 @@ public struct ListLines: Sendable, Equatable {
     /// So viele Linien gibt es höchstens.
     public static let maxCount = 30
     public static let maxNameLength = 40
-    /// Die Linie über T3 Code. Sie entsteht von selbst und steht mit T3 Code immer am Ende (`SessionOrder.pinToEnd`).
+    /// Die Linie über T3 Code. Sie entsteht von selbst und steht mit T3 Code am Ende, nur "Neu" kommt noch danach (`SessionOrder.pinToEnd`).
     public static let t3 = prefix + "t3"
 
     /// Die Linie "Neu": Unter ihr sammeln sich am Ende Sitzungen, die der Nutzer noch keiner Kategorie zugeordnet hat

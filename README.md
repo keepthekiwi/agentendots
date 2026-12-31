@@ -16,7 +16,7 @@ Move the mouse to the dots to open the list.
 
 ## What you can do
 
-- **Sort with lines.** Rest the mouse between two sessions until a line appears, then click it. Type a name and press Enter, or just press Enter for a plain line. Double-click a line to rename it, drag it to move it, and click its × to remove it. A line disappears once the sessions below it are closed. Sessions you have not sorted yet collect at the end, under a line named “New”.
+- **Sort with lines.** Rest the mouse between two sessions until a line appears, then click it. Type a name and press Enter, or just press Enter for a plain line. Double-click a line to rename it, drag it to move it, and click its × to remove it. A line disappears once the sessions below it are closed. Sessions you have not sorted yet collect at the very bottom, under a line named “New”.
 - **Change the order.** Drag sessions up or down.
 - **Get told when it’s done.** Right-click a dot. One purple ring means every time, two rings mean once. When the session is done, “ready” appears next to the camera.
 - **Rename sessions.** Double-click the name. This works for Claude Code sessions in the Claude app, which picks up the new name within about half a minute.
@@ -34,7 +34,7 @@ Almost all of this can be switched off in the settings (the gear in the open lis
 | Claude app, Code mode | Click a dot to open the session. |
 | Claude Code in VS Code | The extension and the built-in terminal. Click a dot to open the project folder. |
 | ChatGPT app | The agent (Codex). Confirm the hooks once in the ChatGPT app under Settings > Hooks. |
-| T3 Code | All conversations share one row. Hover over it to see them one by one. The row stays at the end of the list, under a divider named “T3”. |
+| T3 Code | All conversations share one row. Hover over it to see them one by one. The row stays at the end of the list, under a divider named “T3”. Only “New” comes after it. |
 | Claude Chat and Cowork (beta) | Off by default. Reading them isn’t reliable yet and needs the Accessibility permission. |
 
 Claude Code sessions in other terminals don’t appear.

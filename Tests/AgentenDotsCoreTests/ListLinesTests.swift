@@ -90,10 +90,30 @@ struct ListLinesTests {
         _ = order.arrange(["a", "t1", "x"]) { $0 != "t1" }
         #expect(order.ids == [k, "a", "t1", n, "x"])
         #expect(order.pinToEnd(["t1"], under: ListLines.t3, present: ["a", "t1", "x"]) == nil)
-        #expect(order.ids == [k, "a", n, "x", ListLines.t3, "t1"], "T3 Code steht auch dann ganz am Ende")
+        #expect(order.ids == [k, "a", ListLines.t3, "t1", n, "x"], "Neu steht auch unter T3 Code")
         _ = order.arrange(["a", "t1", "x", "y"]) { $0 != "t1" }
         _ = order.pinToEnd(["t1"], under: ListLines.t3, present: ["a", "t1", "x", "y"])
-        #expect(order.ids == [k, "a", n, "x", "y", ListLines.t3, "t1"])
+        #expect(order.ids == [k, "a", ListLines.t3, "t1", n, "x", "y"])
+    }
+
+    @Test("Neu bleibt ganz unten, auch wenn T3 Code erst danach startet oder etwas dahinter gerät")
+    func freshStaysLast() {
+        let t = ListLines.t3
+        var order = SessionOrder(ids: [k, "a", n, "x"])
+        let present = ["a", "x", "t1"]
+        _ = order.arrange(present) { $0 != "t1" }
+        #expect(order.pinToEnd(["t1"], under: t, present: Set(present)) == nil)
+        #expect(order.ids == [k, "a", t, "t1", n, "x"])
+        #expect(order.lines(above: ["a", "t1", "x"]) == ["a": k, "t1": t, "x": n])
+        // Eine früher gespeicherte Reihenfolge mit T3 Code ganz unten.
+        #expect(pinned([k, "a", n, "x", t, "t1"], ["t1"]).ids == [k, "a", t, "t1", n, "x"])
+        // Steht unter Neu nur T3 Code, geht die Linie nicht in der festen auf.
+        let only = pinned([k, "a", n, "t1"], ["t1"])
+        #expect(only.ids == [k, "a", t, "t1", n] && only.replaced == nil)
+        // Ohne festen Platz für T3 Code gilt dasselbe für jede eigene Linie.
+        var own = SessionOrder(ids: [k, "a", n, "x", p, "b"])
+        #expect(own.arrange(["a", "x", "b"]) == ["a", "b", "x"])
+        #expect(own.ids == [k, "a", p, "b", n, "x"])
     }
 
     @Test("Neu rückt hinter eine geschlossene Kategorie und lässt sie in Ruhe")

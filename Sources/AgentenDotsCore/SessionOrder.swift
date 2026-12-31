@@ -19,7 +19,8 @@ public struct SessionOrder: Sendable, Equatable {
     /// `present` ist die Standard-Reihenfolge (nach erstem Auftreten); Unbekanntes wird hinten angefügt.
     ///
     /// Teilt der Nutzer seine Liste mit eigenen Linien ein, kommen neue Sitzungen, für die `fresh` gilt, unter die Linie
-    /// "Neu" ganz am Ende. Sonst sähe es aus, als gehörten sie zur letzten Kategorie.
+    /// "Neu" ganz am Ende. Sonst sähe es aus, als gehörten sie zur letzten Kategorie. "Neu" bleibt immer der letzte
+    /// Abschnitt, auch wenn etwas dahinter gerät.
     public mutating func arrange(_ present: [String], fresh: (String) -> Bool = { _ in false }) -> [String] {
         var known = Set(ids)
         let presentSet = Set(present)
@@ -28,11 +29,11 @@ public struct SessionOrder: Sendable, Equatable {
         for id in present where known.insert(id).inserted {
             if hasOwnLines, fresh(id) { new.append(id) } else { ids.insert(id, at: endOfList(presentSet)) }
         }
-        if !new.isEmpty {
-            let place = section(of: ListLines.fresh)
-            let earlier = place.map { Array(ids[$0].dropFirst()) } ?? []
+        let place = section(of: ListLines.fresh)
+        if place != nil || !new.isEmpty {
+            let block = (place.map { Array(ids[$0]) } ?? [ListLines.fresh]) + new
             if let place { ids.removeSubrange(place) }
-            ids += [ListLines.fresh] + earlier + new
+            ids += block
         }
         if ids.count > Self.maxRemembered {
             // Zuerst die ältesten Einträge vergessen, die gerade nicht angezeigt werden.
@@ -119,6 +120,7 @@ public struct SessionOrder: Sendable, Equatable {
     }
 
     /// Schiebt diese Sitzungen ans Ende, mit der Linie `line` direkt darüber. Ihre Reihenfolge untereinander bleibt.
+    /// Nur "Neu" steht noch darunter.
     ///
     /// Eine eigene Linie des Nutzers, unter der nur solche Sitzungen stehen, zieht mit. Stünde sie danach direkt unter
     /// `line`, ersetzt `line` sie, und ihre Kennung kommt zurück. Linien, unter denen auch anderes steht, bleiben dort.
@@ -130,8 +132,13 @@ public struct SessionOrder: Sendable, Equatable {
         for id in ids {
             if ListLines.isLine(id) { sections.append((id, [])) } else { sections[sections.count - 1].ids.append(id) }
         }
-        var rest: [String] = [], block: [String] = []
+        var rest: [String] = [], block: [String] = [], fresh: [String] = []
         for section in sections {
+            if section.line == ListLines.fresh {
+                fresh += [ListLines.fresh] + section.ids.filter { !members.contains($0) }
+                block += section.ids.filter(members.contains)
+                continue
+            }
             let shown = section.ids.filter(present.contains), pinned = section.ids.filter(members.contains)
             if let own = section.line, own != line {
                 if !shown.isEmpty, shown.allSatisfy(members.contains) { block.append(own) } else { rest.append(own) }
@@ -141,7 +148,7 @@ public struct SessionOrder: Sendable, Equatable {
         }
         let replaced = block.first.flatMap { ListLines.isLine($0) ? $0 : nil }
         if replaced != nil { block.removeFirst() }
-        ids = rest + [line] + block
+        ids = rest + [line] + block + fresh
         return replaced
     }
 
