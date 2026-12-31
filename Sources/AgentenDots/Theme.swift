@@ -108,6 +108,8 @@ enum RightClickTarget: Equatable {
     case mark(String)
     /// Auf dem Augen-Knopf: Dauer und Bildschirm wählen.
     case quiet
+    /// Auf dem Fokus-Knopf: Bildschirm und Pause wählen.
+    case focus
     /// Daneben: das allgemeine Menü.
     case menu
 

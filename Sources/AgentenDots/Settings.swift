@@ -88,6 +88,7 @@ enum SettingsOption: Int, CaseIterable {
     case chatButton
     case codeButton
     case quietButton
+    case focusButton
     case context
     case origin
     case model
@@ -300,6 +301,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         row(L("New Claude Code session", "Neue Claude-Code-Sitzung"), .codeButton)
         row(L("Tidy up windows", "Fenster aufräumen"), sub: L("Close extra ones, open missing ones", "Überflüssige schließen, fehlende öffnen"), .tidyButton)
         row(L("Eye: hide the dots", "Auge: Punkte ausblenden"), sub: L("Right-click: duration and display", "Rechtsklick: Dauer und Bildschirm"), .quietButton)
+        row(L("Focus: turn a display black", "Fokus: Bildschirm schwarz"), sub: L("With two displays. Right-click: which", "Bei zwei Monitoren. Rechtsklick: welcher"), .focusButton)
 
         nextColumn()
         group(L("Windows of the Claude app", "Fenster der Claude-App"))
@@ -453,6 +455,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         switches[.chatButton]?.state = prefs.showChatButton ? .on : .off
         switches[.codeButton]?.state = prefs.showCodeButton ? .on : .off
         switches[.quietButton]?.state = prefs.showQuietButton ? .on : .off
+        switches[.focusButton]?.state = prefs.showFocusButton ? .on : .off
         switches[.rename]?.state = prefs.renameByDoubleClick ? .on : .off
         switches[.lines]?.state = prefs.showLines ? .on : .off
         switches[.t3AtEnd]?.state = prefs.t3AtEnd ? .on : .off
@@ -522,6 +525,8 @@ final class SettingsController: NSObject, NSWindowDelegate {
             prefs.showQuietButton = on
             // Ohne Knopf ließe sich die Ruhe nicht mehr beenden.
             if !on { prefs.quietSince = nil }
+        case .focusButton:
+            prefs.showFocusButton = on
         case .rename:
             prefs.renameByDoubleClick = on
         case .lines:

@@ -101,6 +101,20 @@ final class Prefs {
         get { .stored(d.string(forKey: "quietScreens"), oldAllScreens: flag("quietAllScreens")) }
         set { d.set(newValue.rawValue, forKey: "quietScreens") }
     }
+    /// Fokus-Knopf in der Fußzeile: macht einen Bildschirm schwarz (siehe `FocusMode`).
+    var showFocusButton: Bool {
+        get { flag("showFocusButton") ?? true }
+        set { d.set(newValue, forKey: "showFocusButton") }
+    }
+    var focusScreen: FocusMode.Screen {
+        get { d.string(forKey: "focusScreen").flatMap(FocusMode.Screen.init) ?? .second }
+        set { d.set(newValue.rawValue, forKey: "focusScreen") }
+    }
+    /// Nach so vielen Sekunden ohne Benutzung wird ein heller Bildschirm wieder schwarz.
+    var focusPause: Int {
+        get { FocusMode.validPause(d.object(forKey: "focusPause") as? Int) }
+        set { d.set(newValue, forKey: "focusPause") }
+    }
     /// Ort der App beim letzten Eintragen als Anmeldeobjekt (siehe `LoginStart`).
     var loginPath: String? {
         get { d.string(forKey: "loginPath") }

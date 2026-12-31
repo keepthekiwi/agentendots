@@ -22,6 +22,7 @@ Move the mouse to the dots to open the list.
 - **Rename sessions.** Double-click the name. This works for Claude Code sessions in the Claude app, which picks up the new name within about half a minute.
 - **See more about a session.** The open list shows the app it runs in, the model, the reasoning effort and how full the context window is (100% is 1 million tokens). If there are subagents, hover over the row to see them with their running times.
 - **Hide the dots.** Click the eye. Right-click it to choose for how long and on which displays.
+- **Turn a display black.** With two displays, click the screen icon and the second one goes black, dots excepted. Pick a session and it lights up again, until you stop using that display for 10 seconds. Right-click to choose the display and the delay.
 - **Check on your Mac.** Memory, temperature and free disk space are at the bottom of the list.
 
 Almost all of this can be switched off in the settings (the gear in the open list). The interface is in English or German.

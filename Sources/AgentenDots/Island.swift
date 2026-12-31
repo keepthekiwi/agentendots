@@ -67,6 +67,11 @@ struct FooterButton: Equatable {
     static func quiet(active: Bool, remaining: Double?) -> FooterButton {
         FooterButton(id: quietID, symbol: active ? "eye.slash" : "eye", help: QuietMode.help(active: active, remaining: remaining))
     }
+    /// Macht einen Bildschirm schwarz. Der durchgestrichene Bildschirm heißt: Der Fokus läuft.
+    static let focusID = "focus"
+    static func focus(on: Bool, screen: FocusMode.Screen) -> FooterButton {
+        FooterButton(id: focusID, symbol: on ? "tv.slash" : "tv", help: FocusMode.help(on: on, screen: screen))
+    }
 }
 
 /// Die Insel: in Ruhe nur Punkte, beim Überfahren mit der Maus die Liste der Sitzungen.
@@ -188,6 +193,8 @@ final class IslandView: NSView {
     /// Im Menü des Augen-Knopfs gewählt: Dauer in Minuten (null = unendlich) oder Bildschirme (`true` = alle).
     var onQuietMinutes: ((Int) -> Void)?
     var onQuietScreens: ((QuietMode.Screens) -> Void)?
+    /// Im Menü des Fokus-Knopfs wurde ein anderer Bildschirm gewählt.
+    var onFocusScreen: (() -> Void)?
     /// Meldet Auf- und Zuklappen, damit Systemwerte nur gemessen werden, solange die Liste offen ist.
     var onExpandedChange: ((Bool) -> Void)?
 
@@ -651,10 +658,12 @@ final class IslandView: NSView {
             return p.x >= rowRects()[i].maxX - RightClickTarget.statusZone ? .close(rows[i].id) : .mark(rows[i].id)
         }
         if let row = row(at: p) { return .mark(row.id) }
-        if expanded, footerButtons().contains(where: { $0.button.id == FooterButton.quietID && $0.rect.insetBy(dx: -3, dy: -3).contains(p) }) {
-            return .quiet
+        guard expanded, let button = footerButtons().first(where: { $0.rect.insetBy(dx: -3, dy: -3).contains(p) })?.button else { return .menu }
+        switch button.id {
+        case FooterButton.quietID: return .quiet
+        case FooterButton.focusID: return .focus
+        default: return .menu
         }
-        return .menu
     }
 
     /// Rechtsklick auf Punkt oder Titel schaltet die lila Markierung weiter, auf dem Statustext bietet er
@@ -667,6 +676,8 @@ final class IslandView: NSView {
             NSMenu.popUpContextMenu(statusMenu(for: id), with: event, for: self)
         case .quiet:
             NSMenu.popUpContextMenu(quietMenu(), with: event, for: self)
+        case .focus:
+            NSMenu.popUpContextMenu(focusMenu(), with: event, for: self)
         case .menu:
             super.rightMouseDown(with: event)
         }
@@ -794,6 +805,37 @@ final class IslandView: NSView {
         }
         return menu
     }
+
+    /// Menü beim Rechtsklick auf den Fokus-Knopf: welcher Bildschirm schwarz wird und wann er es nach dem Benutzen wieder wird.
+    func focusMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(.sectionHeader(title: L("Turn black", "Schwarz wird")))
+        for screen in FocusMode.Screen.allCases {
+            let item = NSMenuItem(title: screen.title, action: #selector(focusScreenClicked(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = screen.rawValue
+            item.state = Prefs.shared.focusScreen == screen ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: L("Black again when unused for", "Wieder schwarz ohne Benutzung nach")))
+        for seconds in FocusMode.choices {
+            let item = NSMenuItem(title: FocusMode.title(pause: seconds), action: #selector(focusPauseClicked(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = seconds
+            item.state = Prefs.shared.focusPause == seconds ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    @objc private func focusScreenClicked(_ sender: NSMenuItem) {
+        guard let screen = (sender.representedObject as? String).flatMap(FocusMode.Screen.init) else { return }
+        Prefs.shared.focusScreen = screen
+        onFocusScreen?()
+    }
+
+    @objc private func focusPauseClicked(_ sender: NSMenuItem) { Prefs.shared.focusPause = sender.tag }
 
     @objc private func quietMinutesClicked(_ sender: NSMenuItem) {
         onQuietMinutes?(sender.tag)
@@ -1037,6 +1079,10 @@ final class IslandView: NSView {
             let hits = footerButtons().filter { rightClickTarget(at: NSPoint(x: $0.rect.midX, y: $0.rect.midY)) == .quiet }.map(\.button.id)
             report.append((hits == [eye.button.id] ? "ok    " : "FEHLER ") + "Rechtsklick auf das Auge öffnet dessen Menü, auf den anderen Knöpfen nicht")
         }
+        if footerButtons().contains(where: { $0.button.id == FooterButton.focusID }) {
+            let hits = footerButtons().filter { rightClickTarget(at: NSPoint(x: $0.rect.midX, y: $0.rect.midY)) == .focus }.map(\.button.id)
+            report.append((hits == [FooterButton.focusID] ? "ok    " : "FEHLER ") + "Rechtsklick auf den Fokus-Knopf öffnet dessen Menü, auf den anderen Knöpfen nicht")
+        }
 
         // 4c. Erklärung beim Verweilen über einem Knopf: erscheint in der Fußzeile und verschwindet wieder.
         let summaryText = footer.left?.text
@@ -1140,6 +1186,8 @@ final class IslandController {
     var onRemoveLine: ((String) -> Void)?
     var onQuietMinutes: ((Int) -> Void)?
     var onQuietScreens: ((QuietMode.Screens) -> Void)?
+    /// Im Menü des Fokus-Knopfs wurde ein anderer Bildschirm gewählt.
+    var onFocusScreen: (() -> Void)?
     var onSubagents: (((row: Row, rowFrame: NSRect, islandFrame: NSRect)?) -> Void)?
     /// Ob gerade irgendeine Insel aufgeklappt ist.
     var onExpandedChange: ((Bool) -> Void)?
@@ -1208,6 +1256,7 @@ final class IslandController {
             view.onRemoveLine = { [weak self] in self?.onRemoveLine?($0) }
             view.onQuietMinutes = { [weak self] in self?.onQuietMinutes?($0) }
             view.onQuietScreens = { [weak self] in self?.onQuietScreens?($0) }
+            view.onFocusScreen = { [weak self] in self?.onFocusScreen?() }
             view.onSubagents = { [weak self] in self?.onSubagents?($0) }
             view.onExpandedChange = { [weak self] _ in
                 guard let self else { return }
@@ -1321,6 +1370,17 @@ final class IslandController {
         guard let menu = entries.first?.view.quietMenu(), let index = menu.items.firstIndex(where: { $0.title == title }) else { return }
         menu.performActionForItem(at: index)
     }
+
+    /// Nur für Prüfungen: drückt den Fokus-Knopf, zeigt sein Menü als Text, wählt darin einen Eintrag.
+    func pressFocusForTesting() { onButton?(FooterButton.focusID) }
+    func focusMenuForTesting() -> [String] {
+        entries.first?.view.focusMenu().items.filter { $0.action != nil }.map { ($0.state == .on ? "*" : "") + $0.title } ?? []
+    }
+    func pickFocusMenuForTesting(title: String) {
+        guard let menu = entries.first?.view.focusMenu(), let index = menu.items.firstIndex(where: { $0.title == title }) else { return }
+        menu.performActionForItem(at: index)
+    }
+    var levelForTesting: Int { entries.first?.panel.level.rawValue ?? 0 }
 
     /// Nur für Prüfungen: wählt im Menü des Statustexts den Eintrag mit diesem Titel.
     func pickStatusMenuForTesting(id: String, title: String) {

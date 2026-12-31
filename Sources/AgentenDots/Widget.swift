@@ -385,7 +385,7 @@ final class WidgetView: NSView {
             onMark?(id)
         case .close(let id):
             NSMenu.popUpContextMenu(statusMenu(for: id), with: event, for: self)
-        case .menu, .quiet:
+        case .menu, .quiet, .focus:
             super.rightMouseDown(with: event)
         }
     }

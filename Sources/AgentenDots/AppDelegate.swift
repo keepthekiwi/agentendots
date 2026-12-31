@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let probe = SystemProbe()
     private let subagentPopup = SubagentPopup()
     let nameEditor = NameEditor()
+    let focus = FocusController()
     /// Nur für Prüfungen: die zuletzt in der Liste angeklickte Sitzung.
     private var clickedChildForTesting: String?
     private var readoutTimer: Timer?
@@ -57,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let jump: (Row) -> Void = { [weak self] row in
+            self?.focus.lift()
             if row.origin == SessionOrigin.codex {
                 Jumper.openChatGPT(sessionKey: row.id)
             } else if row.origin == SessionOrigin.vscode {
@@ -92,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         subagentPopup.onClick = { [weak self] group, target in
             guard let self else { return }
             self.clickedChildForTesting = target
+            self.focus.lift()
             if !CommandLine.arguments.contains("--selbsttest-liste") {
                 if group.origin == SessionOrigin.cowork {
                     Jumper.openCowork(sessionKey: target)
@@ -117,11 +120,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island.onMove = move
         widget.onMove = move
         island.onButton = { [weak self] id in
+            // Alle übrigen Knöpfe öffnen etwas, womöglich auf dem schwarzen Bildschirm.
+            if ![FooterButton.tidyID, FooterButton.quietID, FooterButton.focusID].contains(id) { self?.focus.lift() }
             switch id {
             case FooterButton.newChat.id: Jumper.open(link: DeepLink.newChatURL)
             case FooterButton.newCode.id: Jumper.open(link: DeepLink.newCodeURL())
             case FooterButton.tidyID: self?.tidyWindows()
             case FooterButton.quietID: self?.toggleQuiet()
+            case FooterButton.focusID: self?.focus.toggle()
             default: break
             }
         }
@@ -135,6 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Prefs.shared.quietScreens = screens
             self?.updateQuiet()
         }
+        island.onFocusScreen = { [weak self] in self?.focus.rebuild() }
+        focus.onChange = { [weak self] in self?.updateFooterButtons() }
         island.onJump = jump
         island.onDismiss = dismiss
         island.onHide = hide
@@ -289,6 +297,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     for line in report { print(line) }
                     exit(report.contains { $0.hasPrefix("FEHLER") } ? 1 : 0)
                 }
+            }
+        }
+
+        // Diagnose: Fokus-Knopf, sein Menü, hell und wieder schwarz durchspielen, beenden.
+        if args.contains("--selbsttest-fokus") {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                let report = await self.focusSelfTest()
+                for line in report { print(line) }
+                exit(report.contains { $0.hasPrefix("FEHLER") } ? 1 : 0)
             }
         }
 
@@ -630,6 +648,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return report
     }
 
+    /// Nur für Prüfungen: Fokus-Knopf mit vorgegebener Benutzung. Die Flächen bleiben durchsichtig ("--unsichtbar").
+    private func focusSelfTest() async -> [String] {
+        guard Hidden.on else { return ["FEHLER nur zusammen mit --unsichtbar"] }
+        var report: [String] = []
+        func check(_ ok: Bool, _ text: String) { report.append((ok ? "ok    " : "FEHLER ") + text) }
+        let prefs = Prefs.shared, saved = (prefs.showFocusButton, prefs.focusScreen, prefs.focusPause)
+        defer { (prefs.showFocusButton, prefs.focusScreen, prefs.focusPause) = saved }
+        (prefs.showFocusButton, prefs.focusScreen, prefs.focusPause) = (true, .second, 5)
+        applyPrefs()
+        func symbol() -> String? { island.extraButtons.first { $0.id == FooterButton.focusID }?.symbol }
+        func frames() -> [NSRect] { focus.curtainsForTesting.filter(\.isVisible).map(\.frame) }
+        guard FocusController.isPossible else {
+            island.pressFocusForTesting()
+            check(symbol() == nil && frames().isEmpty, "Nur ein Bildschirm: kein Fokus-Knopf, nichts wird schwarz (Rest nur mit zwei Bildschirmen prüfbar)")
+            return report
+        }
+        var usage: (mouse: Double?, keys: Double?) = (nil, nil)
+        focus.usageForTesting = { usage }
+        let main = NSScreen.screens[0].frame, others = NSScreen.screens.dropFirst().map(\.frame)
+        check(symbol() == "tv" && frames().isEmpty, "Fokus aus: alles hell")
+
+        island.pressFocusForTesting()
+        check(symbol() == "tv.slash" && frames() == others, "Klick: Der Zweitbildschirm ist ganz bedeckt, der Hauptbildschirm frei")
+        let level = focus.curtainsForTesting.first?.level.rawValue ?? 0
+        check(level > NSWindow.Level.statusBar.rawValue && level < NSWindow.Level.popUpMenu.rawValue && level < island.levelForTesting,
+              "Die Fläche liegt über Menüleiste und Dock, aber unter Menüs und Punkten")
+        usage.mouse = 0
+        focus.tickForTesting()
+        check(frames() == others, "Die Maus allein macht nicht hell")
+
+        usage = (nil, nil)
+        focus.lift()
+        check(frames().isEmpty && symbol() == "tv.slash", "Sitzung gewählt: hell, der Fokus läuft weiter")
+        usage.mouse = 0
+        try? await Task.sleep(for: .seconds(6))
+        check(frames().isEmpty, "Solange dort die Maus benutzt wird, bleibt es hell")
+        usage.mouse = nil
+        try? await Task.sleep(for: .seconds(3))
+        check(frames().isEmpty, "Eine kurze Pause genügt nicht")
+        try? await Task.sleep(for: .seconds(4))
+        check(frames() == others, "Nach fünf Sekunden ohne Benutzung wieder schwarz")
+
+        usage.keys = 0
+        focus.tickForTesting()
+        check(frames().isEmpty, "Tippen in ein verdecktes Fenster macht hell")
+        usage.keys = nil
+        focus.toggle()
+        focus.toggle()
+
+        island.pickFocusMenuForTesting(title: "Hauptbildschirm")
+        check(frames() == [main], "Menü „Hauptbildschirm“: Die Fläche wechselt sofort")
+        screensChanged()
+        check(frames() == [main] && symbol() == "tv.slash", "Bildschirmwechsel: Der Fokus bleibt bestehen")
+        island.pickFocusMenuForTesting(title: "30 Sekunden")
+        check(island.focusMenuForTesting() == ["*Hauptbildschirm", "Zweitbildschirm", "5 Sekunden", "10 Sekunden", "*30 Sekunden", "1 Minute", "5 Minuten"], "Menü zeigt die getroffene Wahl")
+        island.pressFocusForTesting()
+        check(symbol() == "tv" && frames().isEmpty, "Zweiter Klick beendet den Fokus")
+
+        island.pressFocusForTesting()
+        settings.open(below: defaultSettingsAnchor, makeKey: false)
+        if let frame = settings.frame, let screen = NSScreen.screens.first(where: { $0.frame.intersects(frame) }) {
+            check(screen.visibleFrame.insetBy(dx: 7, dy: 7).contains(frame), "Einstellungen passen mit dem neuen Schalter auf den Bildschirm")
+        }
+        settings.pressSwitchForTesting(.focusButton)
+        check(symbol() == nil && !focus.mode.isOn && frames().isEmpty, "Schalter aus: Knopf weg, alles hell")
+        settings.pressSwitchForTesting(.focusButton)
+        check(symbol() == "tv" && !focus.mode.isOn, "Schalter an: Knopf wieder da")
+        settings.close()
+        return report
+    }
+
     /// Nur für Prüfungen: Augen-Knopf ein und aus, Bildschirmwahl, Ablauf der Zeit, Schalter in den Einstellungen.
     /// Am Ende ist alles wie vorher.
     private func quietSelfTest() -> [String] {
@@ -883,6 +972,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyPrefs() {
         // Die beiden Schalter "--ohne-…" dienen nur der Fehlersuche.
         let args = CommandLine.arguments
+        // Ohne Knopf ließe sich der Fokus nicht mehr beenden.
+        if !Prefs.shared.showFocusButton || !Prefs.shared.showIsland { focus.stop() }
         updateQuiet()
         syncReader(claudeRunning: claudeIsRunning)
         island.enabled = Prefs.shared.showIsland && !args.contains("--ohne-insel")
@@ -907,6 +998,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             buttons.append(.tidy(help: WindowTidy.help(currentTidy(), opensMissing: Prefs.shared.ownWindows)))
         }
         if Prefs.shared.showQuietButton { buttons.append(.quiet(active: quietActive, remaining: quietRemaining)) }
+        if Prefs.shared.showFocusButton, FocusController.isPossible {
+            buttons.append(.focus(on: focus.mode.isOn, screen: Prefs.shared.focusScreen))
+        }
         return buttons
     }
 
@@ -1112,6 +1206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func screensChanged() {
         nameEditor.finish(save: false)
+        focus.rebuild()
         island.rebuild()
         widget.screensChanged()
     }

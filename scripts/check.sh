@@ -189,6 +189,11 @@ echo "$hide" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
 auge=$(still -showCowork YES --selbsttest-auge --ohne-maus 2>/dev/null); rc=$?
 echo "$auge" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
 [ "$rc" -eq 0 ] && [ "$(echo "$auge" | grep -c '^ok')" -ge 17 ] && ! echo "$auge" | grep -q '^FEHLER' || bad "Selbsttest Augen-Knopf"
+# Fokus-Knopf: Bildschirm schwarz, hell nach der Wahl einer Sitzung, wieder schwarz nach der Pause, Menü, Schalter.
+# Mit nur einem Bildschirm gibt es den Knopf nicht, dann bleibt eine einzige Prüfung.
+fokus=$(still --selbsttest-fokus --ohne-maus 2>/dev/null); rc=$?
+echo "$fokus" | grep -E "^(ok|FEHLER)" | sed 's/^/  /'
+[ "$rc" -eq 0 ] && echo "$fokus" | grep -q '^ok' && ! echo "$fokus" | grep -q '^FEHLER' || bad "Selbsttest Fokus-Knopf"
 # Mit Bündeln ("-groupCowork YES" gibt den Schalter für diesen Start vor): Drei Sitzungen stehen unter einer Zeile.
 # Die Liste daneben bleibt offen, solange die Maus darauf steht, und ein Klick meldet die Sitzung.
 cw=$(still -showCowork YES -groupCowork YES --bericht 2>/dev/null)

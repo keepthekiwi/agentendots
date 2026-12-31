@@ -22,6 +22,7 @@ Fährst du mit der Maus auf die Punkte, öffnet sich die Liste.
 - **Sitzungen umbenennen.** Doppelklick auf den Namen. Das geht bei Claude-Code-Sitzungen in der Claude-App, die den neuen Namen innerhalb etwa einer halben Minute übernimmt.
 - **Mehr über eine Sitzung sehen.** In der offenen Liste stehen die App, das Modell, die Reasoning-Stufe und wie voll das Kontextfenster ist (100 % sind 1 Million Tokens). Gibt es Subagenten, zeigt die Maus auf der Zeile sie samt Laufzeit.
 - **Punkte ausblenden.** Klick auf das Auge. Mit der rechten Maustaste wählst du, wie lange und auf welchen Bildschirmen.
+- **Einen Bildschirm schwarz machen.** Hast du zwei Bildschirme, klick auf das Bildschirm-Symbol: Der zweite wird schwarz, nur die Punkte bleiben. Wählst du eine Sitzung, wird er wieder hell, bis du ihn 10 Sekunden nicht benutzt. Mit der rechten Maustaste wählst du Bildschirm und Wartezeit.
 - **Nach dem Mac sehen.** Arbeitsspeicher, Temperatur und freier Speicherplatz stehen unten in der Liste.
 
 Fast alles davon lässt sich in den Einstellungen abschalten (Zahnrad in der offenen Liste). Dort stellst du auch die Sprache auf Deutsch um.
